@@ -19,10 +19,10 @@
         </figure>
 
         <h2 id="idea">The idea</h2>
-        <p>For <span class="mono">maximize <var>c</var>ᵀ<var>x</var> s.t. <var>A</var><var>x</var> ≤ <var>b</var></span> with <var>n</var> variables, a <em>basis</em> here is a set <var>B</var> of <var>n</var> linearly independent constraints held tight. It fixes two things:</p>
+        <p>For \(\text{maximize } c^\top x \text{ s.t. } Ax \le b\) with \(n\) variables, a <em>basis</em> here is a set \(B\) of \(n\) linearly independent constraints held tight. It fixes two things:</p>
         <ul>
-          <li>the <strong>point</strong> <var>x</var> solving <var>A</var><sub>B</sub><var>x</var> = <var>b</var><sub>B</sub>, which is where those constraint lines cross, inside your region or not;</li>
-          <li>the <strong>multipliers</strong> <var>y</var><sub>B</sub> solving <var>A</var><sub>B</sub>ᵀ<var>y</var><sub>B</sub> = <var>c</var>, which write the objective as a combination of the tight constraints' normals.</li>
+          <li>the <strong>point</strong> \(x\) solving \(A_B x = b_B\), which is where those constraint lines cross, inside your region or not;</li>
+          <li>the <strong>multipliers</strong> \(y_B\) solving \(A_B^\top y_B = c\), which write the objective as a combination of the tight constraints' normals.</li>
         </ul>
         <p>The basis is optimal exactly when the point breaks no other constraint (<em>primal feasible</em>) and every multiplier is nonnegative (<em>dual feasible</em>). <a href="/docs/simplex">Primal simplex</a> keeps the first condition and works towards the second; <a href="/docs/simplex#dual">dual simplex</a> keeps the second and works towards the first. The methods on this page keep <em>neither</em>: they are free to visit any crossing of constraint lines, which is what makes their paths look so different.</p>
 
@@ -52,7 +52,7 @@
               <tr>
                 <td>Start (draggable marker)</td>
                 <td>First independent constraints</td>
-                <td>Without a drag, the walk starts where the first <var>n</var> independent constraints in the index order cross, and the marker sits there. Drag it and it snaps to a region vertex; the walk starts from the constraints tight there.</td>
+                <td>Without a drag, the walk starts where the first \(n\) independent constraints in the index order cross, and the marker sits there. Drag it and it snaps to a region vertex; the walk starts from the constraints tight there.</td>
               </tr>
             </tbody>
           </table>
@@ -60,14 +60,14 @@
 
         <h2 id="pdas">The primal-dual active-set method</h2>
         <p>PDAS (Hintermüller, Ito and Kunisch, 2002) is Newton's method on the complementarity conditions "each constraint is tight or its multiplier is zero". From a guess of the active set it solves for the point and multipliers, then updates the guess in one block: every active constraint whose multiplier went negative is dropped, and every constraint the point breaks is added. On a strictly convex quadratic program this converges in a handful of steps.</p>
-        <p>On an LP it is <strong>ill-posed</strong>: the Newton system is only square when exactly <var>n</var> constraints are active, and the block update almost never produces that. So lpviz runs PDAS on the <em>proximal method of multipliers</em> instead. Around a primal center <var>z</var> and a dual center <var>w</var>, each subproblem</p>
-        <p class="eq">max<sub><var>x</var></sub> min<sub><var>y</var> ≥ 0</sub>&nbsp;&nbsp;<var>c</var>ᵀ<var>x</var> − <var>y</var>ᵀ(<var>A</var><var>x</var> − <var>b</var>) − (ρ/2)‖<var>x</var> − <var>z</var>‖² + (δ/2)‖<var>y</var> − <var>w</var>‖²</p>
-        <p>is strictly convex in <var>y</var> once <var>x</var> = <var>z</var> + (<var>c</var> − <var>A</var>ᵀ<var>y</var>)/ρ is eliminated, so every Newton system has a unique solution, whatever the active set. PDAS solves the subproblem; its solution becomes the next pair of centers; and the proximal point method reaches an optimal pair of the LP itself.</p>
+        <p>On an LP it is <strong>ill-posed</strong>: the Newton system is only square when exactly \(n\) constraints are active, and the block update almost never produces that. So lpviz runs PDAS on the <em>proximal method of multipliers</em> instead. Around a primal center \(z\) and a dual center \(w\), each subproblem</p>
+        <p class="eq">\[ \max_x \min_{y \ge 0}\quad c^\top x - y^\top (Ax - b) - \tfrac{\rho}{2} \lVert x - z \rVert^2 + \tfrac{\delta}{2} \lVert y - w \rVert^2 \]</p>
+        <p>is strictly convex in \(y\) once \(x = z + (c - A^\top y)/\rho\) is eliminated, so every Newton system has a unique solution, whatever the active set. PDAS solves the subproblem; its solution becomes the next pair of centers; and the proximal point method reaches an optimal pair of the LP itself.</p>
         <p>Three additions make the walk short and robust:</p>
         <ul>
           <li><strong>Lawson–Hanson fallback.</strong> PDAS can cycle between active sets. When a subproblem repeats one, lpviz finishes that subproblem with Lawson and Hanson's monotone active-set method, which cannot cycle. Those steps carry an <code>f</code> in the log.</li>
-          <li><strong>Shrinking weights.</strong> When the iterates slide along one face, each step covers only that face's share of <var>c</var>/ρ, so progress crawls. While the active set holds across proximal steps, ρ and δ halve.</li>
-          <li><strong>Vertex identification.</strong> Once the active set has <var>n</var> independent constraints, lpviz solves the LP's own optimality conditions on them exactly. If that vertex is feasible with nonnegative multipliers it is the optimum, and the run ends there (marked <code>*</code>) instead of waiting for the centers to converge. A proximal step that repeats along a ray improving the objective ends the run as <em>unbounded</em>.</li>
+          <li><strong>Shrinking weights.</strong> When the iterates slide along one face, each step covers only that face's share of \(c/\rho\), so progress crawls. While the active set holds across proximal steps, \(\rho\) and \(\delta\) halve.</li>
+          <li><strong>Vertex identification.</strong> Once the active set has \(n\) independent constraints, lpviz solves the LP's own optimality conditions on them exactly. If that vertex is feasible with nonnegative multipliers it is the optimum, and the run ends there (marked <code>*</code>) instead of waiting for the centers to converge. A proximal step that repeats along a ray improving the objective ends the run as <em>unbounded</em>.</li>
         </ul>
 
         <h3 id="pdas-controls">Controls</h3>
@@ -76,14 +76,14 @@
             <thead><tr><th>Control</th><th>Default</th><th>What it does</th></tr></thead>
             <tbody>
               <tr>
-                <td>ρ (primal proximal weight)</td>
+                <td>\(\rho\) (primal proximal weight)</td>
                 <td>0.30</td>
-                <td>How strongly each subproblem holds <var>x</var> near its center. The first step from the start is exactly <var>c</var>/ρ, so a small ρ throws the first iterate far out along the objective; a large ρ takes small, cautious steps.</td>
+                <td>How strongly each subproblem holds \(x\) near its center. The first step from the start is exactly \(c/\rho\), so a small \(\rho\) throws the first iterate far out along the objective; a large \(\rho\) takes small, cautious steps.</td>
               </tr>
               <tr>
-                <td>δ (dual proximal weight)</td>
+                <td>\(\delta\) (dual proximal weight)</td>
                 <td>0.30</td>
-                <td>How strongly the multipliers are held near theirs. It also sets how far a subproblem may break a constraint: a larger δ lets the iterates stray further outside while the multipliers catch up.</td>
+                <td>How strongly the multipliers are held near theirs. It also sets how far a subproblem may break a constraint: a larger \(\delta\) lets the iterates stray further outside while the multipliers catch up.</td>
               </tr>
               <tr>
                 <td>Maximum iterations</td>
@@ -93,7 +93,7 @@
               <tr>
                 <td>Shrink weights</td>
                 <td>On</td>
-                <td>Halve ρ and δ while the active set holds. Turn it off to see plain proximal steps creep along a nearly flat face.</td>
+                <td>Halve \(\rho\) and \(\delta\) while the active set holds. Turn it off to see plain proximal steps creep along a nearly flat face.</td>
               </tr>
               <tr>
                 <td>Identify vertex</td>
@@ -115,7 +115,7 @@
           <li>If the current optimum satisfies the new constraint, it is still optimal. Nothing moves.</li>
           <li>If it breaks it, the new optimum must lie <em>on</em> that constraint's line: the old and new optima sit on opposite sides of it, and everything in between is feasible for the earlier constraints. So the new optimum solves the same LP restricted to that line, one dimension down. In 2D that is an interval on the line; in 3D it is a 2D LP on the plane, solved the same way.</li>
         </ol>
-        <p>A constraint moves the optimum only if it is one of the <var>n</var> that pin down the optimum of the first <var>k</var>, which happens with probability at most <var>n</var>/<var>k</var> in a random order. That gives an expected running time of O(<var>n</var>! <var>m</var>): linear in the number of constraints for fixed dimension, which is why it is the method of choice in the plane and in space, and hopeless in high dimension.</p>
+        <p>A constraint moves the optimum only if it is one of the \(n\) that pin down the optimum of the first \(k\), which happens with probability at most \(n/k\) in a random order. That gives an expected running time of \(O(n!\,m)\): linear in the number of constraints for fixed dimension, which is why it is the method of choice in the plane and in space, and hopeless in high dimension.</p>
         <p>The incremental optimum needs a bounded start, so the run begins inside a box half again as wide as your region, so it holds every vertex the region has. (A region with no vertex, such as an empty one or a strip, gets a box around every crossing of the constraint lines instead.) The first iterate is the box's best corner. A final optimum still on the box is one no constraint makes, so the LP is <em>unbounded</em>; a constraint whose line has no point left that satisfies the earlier ones proves it <em>infeasible</em>.</p>
 
         <h3 id="seidel-controls">Controls</h3>
@@ -140,7 +140,7 @@
           <li>tests the vertical line through the <strong>median</strong> crossing. The lowest ceiling and the highest floor there, and their slopes, say on which side of the line the optimum lies, or that the line holds the optimum, or that the region is empty;</li>
           <li>looks at every pair that crosses on the far side. On the near side one of the pair is always above the other, so for a ceiling pair the upper line can never be the lowest ceiling there, and for a floor pair the lower one can never be the highest floor. That line is dropped.</li>
         </ol>
-        <p>Half the pairs cross on the far side of the median, so each round drops at least a quarter of the lines, and the rounds cost <var>m</var> + ¾<var>m</var> + (¾)²<var>m</var> + … = O(<var>m</var>) in all. Once only a handful of lines remain, the last few crossings are checked directly. Like Seidel's algorithm, the run starts inside a box half again the size of your region; an optimum on that box means the LP is unbounded.</p>
+        <p>Half the pairs cross on the far side of the median, so each round drops at least a quarter of the lines, and the rounds cost \(m + \tfrac34 m + (\tfrac34)^2 m + \dots = O(m)\) in all. Once only a handful of lines remain, the last few crossings are checked directly. Like Seidel's algorithm, the run starts inside a box half again the size of your region; an optimum on that box means the LP is unbounded.</p>
         <p>Each iterate is the point of the test line on the lowest ceiling, so the path is a binary search closing in on the optimum from both sides. Hover over a log row to see the <em>slab</em> of the plane still in play at that test: it narrows with every round. Megiddo's method has no settings.</p>
 
         <h2 id="log">Reading the logs</h2>
@@ -161,7 +161,7 @@ Optimal basis after 2 pivots</code></pre>
    3p    +8.24    +4.84    +7.2e+1     5.0e+0 3,4
    4*    +7.00    +5.00    +6.4e+1     0.0e+0 3,4</code></pre>
         <ul>
-          <li><strong>KKT</strong>: the largest of the constraint violation, the stationarity gap ‖<var>c</var> − <var>A</var>ᵀ<var>y</var>‖<sub>∞</sub> and the complementarity gap. In the 3D view each PDAS iterate rises by it, so the path comes down to the floor at the optimum; criss-cross has no such measure and is drawn flat, like simplex.</li>
+          <li><strong>KKT</strong>: the largest of the constraint violation, the stationarity gap \(\lVert c - A^\top y \rVert_\infty\) and the complementarity gap. In the 3D view each PDAS iterate rises by it, so the path comes down to the floor at the optimum; criss-cross has no such measure and is drawn flat, like simplex.</li>
           <li><strong>Active</strong>: the constraints whose multipliers are free in that Newton step ("−" for none; a long list shows as a count).</li>
           <li>Markers after the iteration number: <code>p</code> solved its subproblem, so the centers moved; <code>f</code> is a Lawson–Hanson step after a cycle; <code>*</code> is the identified optimal vertex.</li>
         </ul>
@@ -196,9 +196,9 @@ Optimal after 4 median tests</code></pre>
           <li><strong>Index order matters enormously.</strong> On <em>Many Facets</em>, criss-cross with <em>Lowest first</em> pivots around the boundary in 3 steps. Switch to <em>Highest first</em> and it zig-zags in 18, alternating between crossings far outside the region and vertices on its far side.</li>
           <li><strong>The objective can go down.</strong> Nothing in criss-cross forces improvement: watch the Obj column jump up and down in the highest-first run. Finiteness comes from the index rule alone.</li>
           <li><strong>Block changes.</strong> In PDAS's log, the active set can lose and gain several constraints in one step, where criss-cross and simplex change one at a time. On <em>Many Facets</em>, the first Newton step activates every constraint the unconstrained step broke.</li>
-          <li><strong>The first step is <var>c</var>/ρ.</strong> Drag the PDAS start marker or move the ρ slider: the second iterate always sits at the start plus <var>c</var>/ρ, and the rest of the path pulls back from there.</li>
+          <li><strong>The first step is \(c/\rho\).</strong> Drag the PDAS start marker or move the \(\rho\) slider: the second iterate always sits at the start plus \(c/\rho\), and the rest of the path pulls back from there.</li>
           <li><strong>Turn off the shortcuts.</strong> With <em>Identify vertex</em> and <em>Shrink weights</em> off, PDAS is the plain proximal method of multipliers with PDAS subproblems — and on a nearly flat facet it can take hundreds of steps to slide to the optimum.</li>
           <li><strong>The objective only goes down.</strong> Each Seidel iterate is the optimum of more constraints than the last, so Obj never increases, and the path is a staircase of jumps that ends exactly on the optimal vertex. Most insertions move nothing.</li>
-          <li><strong>Change the seed.</strong> Different orders move the optimum a different number of times. The worst orders insert the constraints that define the optimum last; the expected number of moves grows only like <var>n</var> log <var>m</var>.</li>
+          <li><strong>Change the seed.</strong> Different orders move the optimum a different number of times. The worst orders insert the constraints that define the optimum last; the expected number of moves grows only like \(n \log m\).</li>
           <li><strong>A quarter at a time.</strong> In Megiddo's log the Lines column falls by at least a quarter per round. On <em>Many Facets</em> it goes from 32 to 5 in four tests, while the path jumps from side to side of the optimum.</li>
         </ul>

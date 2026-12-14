@@ -11,24 +11,24 @@
             </g>
             <circle cx="268" cy="66" r="4.5" fill="currentColor" />
           </svg>
-          <figcaption>Equal steps in log µ: the dots bunch where the path lingers (near the analytic center and the optimum) and spread out where it moves.</figcaption>
+          <figcaption>Equal steps in log \(\mu\): the dots bunch where the path lingers (near the analytic center and the optimum) and spread out where it moves.</figcaption>
         </figure>
 
         <h2 id="barrier">The log barrier</h2>
-        <p>Take the LP <span class="mono">maximize <var>c</var>ᵀ<var>x</var> s.t. <var>a</var><sub>i</sub>ᵀ<var>x</var> ≤ <var>b</var><sub>i</sub></span> and replace the hard constraints with a <em>logarithmic barrier</em>. For a parameter µ &gt; 0, solve</p>
-        <p class="eq">maximize&nbsp;&nbsp;<var>c</var>ᵀ<var>x</var> + µ&nbsp;Σ<sub>i</sub> log(<var>b</var><sub>i</sub> − <var>a</var><sub>i</sub>ᵀ<var>x</var>)</p>
-        <p>The log of each slack acts as an infinitely tall wall at the boundary: as the point approaches any constraint, its slack goes to zero and the barrier term plunges to −∞. The objective is strictly concave, so each µ has a <em>unique</em> maximizer <var>x</var>*(µ) strictly inside the region. The curve of these maximizers, traced as µ varies, is the <strong>central path</strong>:</p>
+        <p>Take the LP \(\text{maximize } c^\top x \text{ s.t. } a_i^\top x \le b_i\) and replace the hard constraints with a <em>logarithmic barrier</em>. For a parameter \(\mu &gt; 0\), solve</p>
+        <p class="eq">\[ \text{maximize}\quad c^\top x + \mu \sum_i \log\bigl(b_i - a_i^\top x\bigr) \]</p>
+        <p>The log of each slack acts as an infinitely tall wall at the boundary: as the point approaches any constraint, its slack goes to zero and the barrier term plunges to \(-\infty\). The objective is strictly concave, so each \(\mu\) has a <em>unique</em> maximizer \(x^*(\mu)\) strictly inside the region. The curve of these maximizers, traced as \(\mu\) varies, is the <strong>central path</strong>:</p>
         <ul>
-          <li><strong>µ → ∞:</strong> the objective term becomes irrelevant and <var>x</var>*(µ) approaches the <em>analytic center</em> — the point maximizing the product of slacks, the region's barrier-native notion of "middle". Notice it doesn't depend on <var>c</var>.</li>
-          <li><strong>µ → 0:</strong> the barrier fades and <var>x</var>*(µ) converges to an optimal point — specifically the analytic center of the optimal face (the midpoint of an optimal edge, or a vertex if the optimum is unique).</li>
+          <li><strong>\(\mu \to \infty\):</strong> the objective term becomes irrelevant and \(x^*(\mu)\) approaches the <em>analytic center</em> — the point maximizing the product of slacks, the region's barrier-native notion of "middle". Notice it doesn't depend on \(c\).</li>
+          <li><strong>\(\mu \to 0\):</strong> the barrier fades and \(x^*(\mu)\) converges to an optimal point — specifically the analytic center of the optimal face (the midpoint of an optimal edge, or a vertex if the optimum is unique).</li>
         </ul>
 
         <h2 id="algorithm">How lpviz traces it</h2>
-        <p>The <em>N</em> slider picks how many points to compute (default 75, up to 100). lpviz spaces N values of µ evenly on a log scale from 10³ down to 10⁻⁵ and, for each one, maximizes the barrier objective with <strong>damped Newton's method</strong>:</p>
+        <p>The <em>N</em> slider picks how many points to compute (default 75, up to 100). lpviz spaces N values of \(\mu\) evenly on a log scale from \(10^3\) down to \(10^{-5}\) and, for each one, maximizes the barrier objective with <strong>damped Newton's method</strong>:</p>
         <ol>
-          <li>Form the gradient <var>c</var> − µ Σ <var>a</var><sub>i</sub>/<var>s</var><sub>i</sub> and Hessian curvature µ Σ <var>a</var><sub>i</sub><var>a</var><sub>i</sub>ᵀ/<var>s</var><sub>i</sub>² from the current slacks <var>s</var><sub>i</sub> = <var>b</var><sub>i</sub> − <var>a</var><sub>i</sub>ᵀ<var>x</var>, and solve for the Newton step.</li>
+          <li>Form the gradient \(c - \mu \sum a_i / s_i\) and Hessian curvature \(\mu \sum a_i a_i^\top / s_i^2\) from the current slacks \(s_i = b_i - a_i^\top x\), and solve for the Newton step.</li>
           <li>Backtrack the step (halving, with an Armijo sufficient-increase test) until it improves the barrier objective while staying strictly feasible — the barrier itself rejects any step that would cross the boundary.</li>
-          <li>Stop when the gradient's ∞-norm falls below 10⁻⁴.</li>
+          <li>Stop when the gradient's \(\infty\)-norm falls below \(10^{-4}\).</li>
         </ol>
         <figure>
           <svg viewBox="0 0 350 190" width="350" height="190" role="img" aria-labelledby="cp-n-fig">
@@ -50,24 +50,24 @@
             <text x="268" y="168" text-anchor="middle" class="lead">N = 30</text>
             <text x="268" y="182" text-anchor="middle">same curve, sampled finely</text>
           </svg>
-          <figcaption>N does not change the path; it changes how finely the path is sampled. Because the µ values are spaced evenly in log scale, the dots bunch where the path lingers and spread where it moves.</figcaption>
+          <figcaption>N does not change the path; it changes how finely the path is sampled. Because the \(\mu\) values are spaced evenly in log scale, the dots bunch where the path lingers and spread where it moves.</figcaption>
         </figure>
-        <p>Each solve is <em>warm-started</em> from the previous µ's optimizer, which is exactly why path-following works: neighboring points on the path are close, so a few Newton steps suffice. The very first solve starts from the centroid of your polygon (or the interior point supplied in 3-variable mode) — the method needs a strictly feasible starting point, which is also why the Central Path button disables when your region is unbounded in the objective direction (the path would escape to infinity).</p>
+        <p>Each solve is <em>warm-started</em> from the previous \(\mu\)'s optimizer, which is exactly why path-following works: neighboring points on the path are close, so a few Newton steps suffice. The very first solve starts from the centroid of your polygon (or the interior point supplied in 3-variable mode) — the method needs a strictly feasible starting point, which is also why the Central Path button disables when your region is unbounded in the objective direction (the path would escape to infinity).</p>
 
         <h2 id="reading">Reading the picture</h2>
         <ul>
-          <li><strong>Dot spacing is information.</strong> The µ values are evenly spaced in log scale, so wherever dots cluster the path is barely moving. Typically it idles near the analytic center at large µ, sprints through a transition band where the objective overtakes the barrier, and creeps into the optimum.</li>
-          <li><strong>The log</strong> lists each point with its µ and objective value <var>c</var>ᵀ<var>x</var>, which increases monotonically along the path as µ decreases.</li>
-          <li><strong>In the 3D view</strong>, the central path curve is lifted by the full barrier objective <var>c</var>ᵀ<var>x</var> + µ Σ log(·) — the smoothed landscape it actually climbs — while solver paths are lifted by the plain objective.</li>
+          <li><strong>Dot spacing is information.</strong> The \(\mu\) values are evenly spaced in log scale, so wherever dots cluster the path is barely moving. Typically it idles near the analytic center at large \(\mu\), sprints through a transition band where the objective overtakes the barrier, and creeps into the optimum.</li>
+          <li><strong>The log</strong> lists each point with its \(\mu\) and objective value \(c^\top x\), which increases monotonically along the path as \(\mu\) decreases.</li>
+          <li><strong>In the 3D view</strong>, the central path curve is lifted by the full barrier objective \(c^\top x + \mu \sum \log(\cdot)\) — the smoothed landscape it actually climbs — while solver paths are lifted by the plain objective.</li>
         </ul>
 
         <h2 id="ipm-connection">Connection to interior point methods</h2>
-        <p>A path-following <a href="/docs/interior-point">IPM</a> never computes <var>x</var>*(µ) exactly; it takes one Newton-ish step per µ and stays within a loose neighborhood of the path. To see this correspondence, enable <em>Trace</em>, run Central Path, then run IPM with a small α<sub>max</sub>: the two curves shadow each other, converging to the same point of the optimal face. Central Path is the platonic route; IPM is the practical approximation with error bars.</p>
+        <p>A path-following <a href="/docs/interior-point">IPM</a> never computes \(x^*(\mu)\) exactly; it takes one Newton-ish step per \(\mu\) and stays within a loose neighborhood of the path. To see this correspondence, enable <em>Trace</em>, run Central Path, then run IPM with a small \(\alpha_{\max}\): the two curves shadow each other, converging to the same point of the optimal face. Central Path is the platonic route; IPM is the practical approximation with error bars.</p>
 
         <h2 id="behavior">Behavior to watch for</h2>
         <ul>
-          <li><strong>The flower.</strong> Enable <em>Trace</em> and click <em>Rotate Objective</em>: as <var>c</var> sweeps a circle, every central path grows from the <em>same</em> root — the analytic center, which doesn't depend on <var>c</var> — and bends to a different vertex. The resulting bouquet is lpviz's signature picture.</li>
-          <li><strong>Optimal faces, not just vertices.</strong> Aim <var>c</var> exactly perpendicular to an edge: the path ends at the middle (analytic center) of that optimal edge, not at one of its endpoints like <a href="/docs/simplex">Simplex</a> would.</li>
+          <li><strong>The flower.</strong> Enable <em>Trace</em> and click <em>Rotate Objective</em>: as \(c\) sweeps a circle, every central path grows from the <em>same</em> root — the analytic center, which doesn't depend on \(c\) — and bends to a different vertex. The resulting bouquet is lpviz's signature picture.</li>
+          <li><strong>Optimal faces, not just vertices.</strong> Aim \(c\) exactly perpendicular to an edge: the path ends at the middle (analytic center) of that optimal edge, not at one of its endpoints like <a href="/docs/simplex">Simplex</a> would.</li>
           <li><strong>Centrality vs. shape.</strong> The analytic center is not the centroid: drag one edge to have many nearly-parallel copies (or load <em>Flat Facets</em>) and watch the whole path get pushed away from the crowded side — every constraint contributes its own log term, so redundant constraints still bend the path.</li>
           <li><strong>Small N tells the story too.</strong> Set N = 2: you get just the two ends of the path — the analytic center and (nearly) the optimum.</li>
         </ul>
