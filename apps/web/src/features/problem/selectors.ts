@@ -1,3 +1,4 @@
+import { interiorPointOf, USES_INTERIOR } from "@lpviz/solver-engine/projection";
 import type { EditorState } from "@/features/polytope-editor/editorState";
 import type { SolverMode, SolverSettings } from "@/features/solver/solverSettings";
 import type { SolverState } from "@/features/solver/solverState";
@@ -6,6 +7,7 @@ import { vecDistance, vecFrom, zeroVec } from "@lpviz/math/vec";
 import { defaultStartVertex } from "@lpviz/solver-engine/crissCross";
 import { isObjectiveDirectionUnbounded } from "@lpviz/polytope/halfSpaces";
 import { hasConstraints } from "@lpviz/polytope/polytope";
+import { IS_PROJECTION_SITE } from "@/app/site";
 
 // What the UI and the solver pipeline need to know about the problem, derived in one place from the
 // store's fields: how far the drawing has got, whether there is a region, whether it has feasible
@@ -27,7 +29,8 @@ export function computeDrawingPhase(state: Pick<EditorState, (typeof DRAWING_PHA
   if (!regionFinished) {
     return "sketching_polytope";
   }
-  if (!hasObjective) {
+  // /projection has no objective to place: a finished region is ready
+  if (!hasObjective && !IS_PROJECTION_SITE) {
     return state.currentObjective !== null ? "objective_preview" : "awaiting_objective";
   }
   return "ready_for_solvers";
@@ -102,6 +105,8 @@ const START_POINT: Record<SolverMode, (settings: SolverSettings) => "none" | "fr
   pdhg: () => "free",
   simplex: (settings) => (settings.simplexDualMode ? "none" : "vertex"),
   activeSet: (settings) => (settings.activeSetMethod === "pdas" ? "free" : "vertex"),
+  // the point to project, inside or outside the region
+  projection: () => "free",
 };
 
 // Where a solver starts when the marker was never dragged. The origin for most: IPM, PDHG and
@@ -114,6 +119,30 @@ function defaultSolverStart(state: EditorState & SolverState): Vec {
   return vertex ? vecFrom(vertex) : zeroVec(state.dimension);
 }
 
+// Where the point to project sits before it is dragged: just right of the region and above its
+// middle, so the first picture is a projection that moves the point.
+function defaultProjectionInput(state: EditorState): Vec {
+  const vertices = state.polytope?.vertices.length ? state.polytope.vertices : state.vertices;
+  if (vertices.length === 0) return zeroVec(state.dimension);
+  const xs = vertices.map((v) => v[0]);
+  const ys = vertices.map((v) => v[1]);
+  const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
+  const [bottom, top] = [Math.min(...ys), Math.max(...ys)];
+  return [hi + Math.max((hi - lo) * 0.4, 1), top + Math.max((top - bottom) * 0.3, 1)];
+}
+
+/**
+ * The interior point the active projection method shoots from (see interiorPointOf), or null when
+ * the method uses none or the region has no interior: where its marker is drawn and grabbed.
+ */
+export function displayedProjectionInterior(state: EditorState & SolverState): Vec | null {
+  const { projectionMethod, projectionInterior } = state.solverSettings;
+  if (state.solverMode !== "projection" || !USES_INTERIOR.has(projectionMethod) || !isReadyForSolvers(state) || !hasFeasibleRegion(state)) return null;
+  const vertices = state.polytope!.kind === "bounded" ? state.polytope!.vertices : [];
+  const found = interiorPointOf(state.polytope!.constraints, vertices, projectionInterior, state.projectionInteriorPoint, state.vertices);
+  return found ? vecFrom(found.point) : null;
+}
+
 /**
  * The start the solver would use, which is where its path begins: the dragged point (snapped to
  * the nearest region vertex when the solver walks vertices), or the solver's default when nothing
@@ -122,6 +151,7 @@ function defaultSolverStart(state: EditorState & SolverState): Vec {
  */
 export function displayedSolverStartPoint(state: EditorState & SolverState): Vec | null {
   if (!isReadyForSolvers(state) || !hasFeasibleRegion(state)) return null;
+  if (state.solverMode === "projection") return state.solverStartPoint ?? defaultProjectionInput(state);
   const meaning = START_POINT[state.solverMode](state.solverSettings);
   if (meaning === "none") return null;
   const point = state.solverStartPoint;

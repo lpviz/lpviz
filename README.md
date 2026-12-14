@@ -4,6 +4,8 @@
 
 `lpviz` is an interactive web app for visualizing [linear programming](https://youtu.be/kV1ru-Inzl4?si=KgasYrhSbqa_6Orh&t=3153) solvers. Try it now at [https://lpviz.net](https://lpviz.net), or check the installation instructions below to get started running it locally.
 
+A companion site, [lpviz.net/projection](https://lpviz.net/projection/), visualizes 28 ways of projecting a point onto a polygon: the exact Euclidean projection, alternating projections, Dykstra, ADMM, and the feasibility layers of hard-constrained neural networks (DC3, RAYEN, gauge maps and more).
+
 <p align="center">
   <!--<img width="291" alt="Screenshot 2025-02-14 at 10 50 20 PM" src="https://github.com/user-attachments/assets/8039ae4d-09f5-49f9-96fa-a52e1d62b9af" /> -->
   <img width="350" alt="Screenshot 2025-06-05 at 1 44 15 AM" src="https://github.com/user-attachments/assets/ac4bb972-5cf5-4248-8bad-1edbcb267b96" />

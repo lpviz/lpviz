@@ -1,0 +1,212 @@
+        <h1>lpviz projection</h1>
+        <p class="lede">
+          <a href="/projection/">lpviz.net/projection</a> takes a point and puts it inside a polygon you draw — 28 different ways. Some return the nearest point, some only <em>a</em> feasible point, some move
+          points that were already inside. You drag the point and watch each one decide.
+        </p>
+        <p>For linear programming solvers, see <a href="/">lpviz</a> and its <a href="/docs/">docs</a>.</p>
+
+        <figure>
+          <svg viewBox="0 0 340 230" width="340" height="230" role="img" aria-labelledby="hero-title">
+            <title id="hero-title">
+              A polygon and a point outside it, with three different maps into the polygon: the Euclidean projection to the nearest point, a radial map along the ray to the center, and alternating projections
+              zig-zagging in.
+            </title>
+            <polygon points="60,170 70,70 170,40 250,90 230,180 130,200" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5" />
+            <circle cx="150" cy="120" r="3" fill="var(--ellipsoid)" />
+            <line x1="150" y1="120" x2="310" y2="40" stroke="var(--ellipsoid)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.6" />
+            <line x1="310" y1="40" x2="226" y2="82" stroke="var(--ellipsoid)" stroke-width="2" />
+            <line x1="310" y1="40" x2="243" y2="86" stroke="var(--simplex)" stroke-width="2" />
+            <polyline points="310,40 280,110 246,98 244,92" fill="none" stroke="var(--pdhg)" stroke-width="2" />
+            <circle cx="310" cy="40" r="5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <figcaption>
+            One input (ring), three answers.
+            <span class="legend">
+              <span><span class="swatch" style="background: var(--simplex)"></span>Euclidean</span>
+              <span><span class="swatch" style="background: var(--ellipsoid)"></span>Radial (from the blue center)</span>
+              <span><span class="swatch" style="background: var(--pdhg)"></span>Alternating projections</span>
+            </span>
+          </figcaption>
+        </figure>
+
+        <h2 id="problem">The problem</h2>
+        <p>
+          You draw a convex region <var>P</var> = { <var>y</var> : <var>A</var><var>y</var> ≤ <var>b</var> }, one half-plane per edge, exactly as in <a href="/">lpviz</a>. Instead of an objective, you place a
+          point <var>x</var> (the gray ring), inside or outside <var>P</var>. Each method is a map <var>x</var> ↦ <var>y</var> ∈ <var>P</var> (or tries to be). The gold standard is the
+          <strong>Euclidean projection</strong>
+        </p>
+        <p class="eq">
+          Π<sub>P</sub>(<var>x</var>) = argmin<sub><var>y</var> ∈ <var>P</var></sub> ½‖<var>y</var> − <var>x</var>‖²,
+        </p>
+        <p>
+          a small quadratic program. Why would anyone use anything else? Because in <strong>hard-constrained deep learning</strong> the map runs inside a neural network: on every forward pass, for every
+          sample in a batch, and it has to be differentiated on the way back. A QP solve per sample is expensive, so the literature has produced a zoo of cheaper maps — closed forms, a few unrolled
+          iterations, rays from an interior point, reparametrizations of the region — each trading away something the projection has.
+        </p>
+
+        <h2 id="properties">What to look for</h2>
+        <ul>
+          <li>
+            <strong>Feasible:</strong> is the output always in <var>P</var>? Some maps only get there in the limit, and some (DC3, the safety layer, the penalty) can stop outside.
+            The log's <strong>Infeas</strong> column is the largest violation, as a distance.
+          </li>
+          <li>
+            <strong>Identity on <var>P</var>:</strong> does a point already inside stay put? Drag the ring inside: the ray methods and every projection leave it alone, the barrier, gauge map and vertex
+            softmax do not.
+          </li>
+          <li>
+            <strong>Nearest:</strong> is the output the Euclidean projection? The <strong>Dist</strong> column is ‖<var>y</var> − <var>x</var>‖; compare its final value across methods — no method beats
+            Euclidean.
+          </li>
+          <li><strong>Path:</strong> the iterates are drawn from <var>x</var> to the output (the green star). Closed-form maps take one step; iterative ones show their zig-zags.</li>
+        </ul>
+
+        <h2 id="families">The families</h2>
+        <div class="card-grid">
+          <a href="/projection/docs/exact"
+            ><strong>Exact</strong>
+            <p>
+              Thirteen algorithms that converge to the Euclidean projection: face enumeration, Dykstra, Hildreth, Haugazeau, ADMM / Douglas–Rachford (Π-net), dual ascent, KKT Newton, Frank–Wolfe, away-step
+              Frank–Wolfe, Wolfe's min-norm point, Goldfarb–Idnani, PDHG, FISTA on the dual.
+            </p></a
+          >
+          <a href="/projection/docs/sweeps"
+            ><strong>Sweeps</strong>
+            <p>Project onto one (or every) violated half-plane at a time until feasible: POCS, most-violated (Agmon–Motzkin–Schoenberg), Cimmino, randomized Kaczmarz, sampling Kaczmarz–Motzkin, Douglas–Rachford.</p></a
+          >
+          <a href="/projection/docs/correction"
+            ><strong>Correction</strong>
+            <p>The cheap fixes neural networks use: DC3's gradient steps, the safety layer, the quadratic penalty of soft constraints, and the augmented Lagrangian.</p></a
+          >
+          <a href="/projection/docs/ray"
+            ><strong>Ray</strong>
+            <p>Shoot from an interior point toward <var>x</var> and stop at the boundary: RAYEN in closed form, Homeomorphic Projection by bisection.</p></a
+          >
+          <a href="/projection/docs/interior"
+            ><strong>Interior</strong>
+            <p>Maps onto the whole region that move every point: the log-barrier projection, LOOP-LC's gauge map, and a softmax over the vertices.</p></a
+          >
+        </div>
+
+        <h2 id="table">At a glance</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Feasible</th>
+                <th>Keeps inside points</th>
+                <th>Nearest point</th>
+                <th>Needs</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="/projection/docs/exact#euclidean">Euclidean (exact)</a></td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/exact#dykstra">Dykstra</a>, <a href="/projection/docs/exact#hildreth">Hildreth</a>, <a href="/projection/docs/exact#haugazeau">Haugazeau</a></td>
+                <td>in the limit</td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/exact#admm">ADMM</a>, <a href="/projection/docs/exact#dualAscent">dual ascent</a>, <a href="/projection/docs/exact#kktNewton">KKT Newton</a>, <a href="/projection/docs/exact#goldfarbIdnani">Goldfarb–Idnani</a>, <a href="/projection/docs/exact#pdhg">PDHG</a>, <a href="/projection/docs/exact#fistaDual">FISTA</a></td>
+                <td>in the limit</td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>
+                  <a href="/projection/docs/exact#frankWolfe">Frank–Wolfe</a>, <a href="/projection/docs/exact#awayFrankWolfe">away-step</a>, <a href="/projection/docs/exact#wolfeMinNorm">Wolfe min-norm</a>
+                </td>
+                <td>every iterate</td>
+                <td>in the limit</td>
+                <td>yes</td>
+                <td>bounded region</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/sweeps">Sweeps</a> (all six)</td>
+                <td>in the limit</td>
+                <td>yes</td>
+                <td>no</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/correction#dc3">DC3</a></td>
+                <td>no</td>
+                <td>yes</td>
+                <td>no</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/correction#safetyLayer">Safety layer</a></td>
+                <td>only one constraint at a time</td>
+                <td>yes</td>
+                <td>no</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/correction#penalty">Quadratic penalty</a></td>
+                <td>no</td>
+                <td>yes</td>
+                <td>no</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/correction#augLagrangian">Augmented Lagrangian</a></td>
+                <td>in the limit</td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/ray">Radial, bisection</a></td>
+                <td>yes</td>
+                <td>yes</td>
+                <td>no</td>
+                <td>interior point</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/interior#barrier">Log-barrier</a></td>
+                <td>strictly inside</td>
+                <td>no</td>
+                <td>as μ → 0</td>
+                <td>nonempty interior</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/interior#gauge">Gauge map</a></td>
+                <td>yes</td>
+                <td>no</td>
+                <td>no</td>
+                <td>bounded, interior point</td>
+              </tr>
+              <tr>
+                <td><a href="/projection/docs/interior#vertexSoftmax">Vertex softmax</a></td>
+                <td>yes</td>
+                <td>no</td>
+                <td>no</td>
+                <td>bounded region</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="using">Using the app</h2>
+        <ol>
+          <li>Click to place vertices, click the first one to close the region (or press Enter to leave it open — unbounded regions work for every method that does not need vertices).</li>
+          <li>Drag the gray ring: that is <var>x</var>. Right-click it to reset it.</li>
+          <li>
+            Pick a family with the buttons and a method in the dropdown. The sliders shown are the ones that method reads: λ (relaxation or step size), μ (barrier weight or temperature), ρ (penalty), and the
+            iteration cap.
+          </li>
+          <li>For the ray and gauge methods, a blue square marks the interior point. Choose it in the <em>Interior point</em> dropdown, or drag it.</li>
+          <li><em>Animate</em> replays the path; hovering a log row highlights its iterate.</li>
+        </ol>
+        <p>Everything runs in your browser. For linear programs themselves, see <a href="/docs/">the lpviz solver docs</a>.</p>

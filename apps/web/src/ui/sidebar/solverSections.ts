@@ -1,3 +1,4 @@
+import { projectionGroupOf } from "@/features/solver/solverSettings";
 import type { SolverMode, SolverSettings } from "@/features/solver/solverSettings";
 import { checkboxRow, fixed, group, labeledSelect, maxitSlider, numberSlider, type SectionContext, type SettingControl, shownWhen } from "./solverSettingControls";
 
@@ -94,6 +95,102 @@ const centralSection = (ctx: SectionContext): SettingControl[] => [
   numberSlider(ctx, { key: "centralPathIter", label: "N (number of steps):", format: String, parse: (v) => parseInt(v, 10), br: false }),
 ];
 
+const INTERIOR_POINT_LABELS: Record<SolverSettings["projectionInterior"], string> = {
+  chebyshev: "Chebyshev center",
+  analytic: "Analytic center",
+  centroid: "Vertex centroid",
+  dragged: "Dragged (blue square)",
+};
+
+const PROJECTION_METHOD_LABELS: Record<SolverSettings["projectionMethod"], string> = {
+  euclidean: "Euclidean (exact)",
+  alternating: "Alternating (POCS)",
+  kaczmarz: "Most-violated (AMS)",
+  dykstra: "Dykstra",
+  admm: "ADMM / DR (Π-net)",
+  frankWolfe: "Frank–Wolfe",
+  barrier: "Log-barrier",
+  dc3: "DC3 correction",
+  radial: "Radial (RAYEN)",
+  bisection: "Bisection (Homeomorphic)",
+  gauge: "Gauge map (LOOP-LC)",
+  vertexSoftmax: "Vertex softmax",
+  haugazeau: "Haugazeau (1968)",
+  hildreth: "Hildreth (1957)",
+  dualAscent: "Dual ascent (PDL)",
+  kktNewton: "KKT Newton (KKT-Hardnet)",
+  awayFrankWolfe: "Away-step Frank–Wolfe",
+  wolfeMinNorm: "Wolfe min-norm point",
+  cimmino: "Cimmino (simultaneous)",
+  randomKaczmarz: "Randomized Kaczmarz",
+  skm: "Sampling Kaczmarz–Motzkin",
+  safetyLayer: "Safety layer (Dalal)",
+  penalty: "Quadratic penalty (soft)",
+  pdhg: "PDHG (Chambolle–Pock)",
+  fistaDual: "FISTA on the dual",
+  goldfarbIdnani: "Goldfarb–Idnani (1983)",
+  douglasRachford: "Douglas–Rachford (product space)",
+  augLagrangian: "Augmented Lagrangian",
+};
+
+// each method shows only the knobs it reads
+const projectionUses =
+  (...methods: SolverSettings["projectionMethod"][]) =>
+  (settings: SolverSettings) =>
+    methods.includes(settings.projectionMethod);
+// the method select lists only the active family's methods (the family buttons pick the family)
+function methodsOfGroup(control: SettingControl): SettingControl {
+  return {
+    nodes: control.nodes,
+    sync: (next) => {
+      const { methods } = projectionGroupOf(next.projectionMethod);
+      for (const node of control.nodes) {
+        if (!(node instanceof HTMLElement)) continue;
+        for (const option of node.querySelectorAll("option")) option.hidden = !(methods as readonly string[]).includes(option.value);
+      }
+      control.sync(next);
+    },
+  };
+}
+
+const projectionSection = (ctx: SectionContext): SettingControl[] => [
+  methodsOfGroup(group("settings-inline-row", [labeledSelect(ctx, "projectionMethod", "Method:", PROJECTION_METHOD_LABELS)])),
+  shownWhen(group("settings-inline-row", [labeledSelect(ctx, "projectionInterior", "Interior point:", INTERIOR_POINT_LABELS)]), projectionUses("radial", "bisection", "gauge")),
+  shownWhen(
+    numberSlider(ctx, { key: "projectionRelax", label: "λ (relaxation / step size):", format: fixed(2) }),
+    projectionUses("alternating", "kaczmarz", "dc3", "cimmino", "randomKaczmarz", "skm", "dualAscent"),
+  ),
+  shownWhen(numberSlider(ctx, { key: "projectionMu", label: "μ (barrier weight / temperature):", format: fixed(3) }), projectionUses("barrier", "vertexSoftmax")),
+  shownWhen(numberSlider(ctx, { key: "projectionRho", label: "ρ (penalty weight):", format: fixed(2) }), projectionUses("admm", "penalty", "augLagrangian")),
+  shownWhen(
+    maxitSlider(ctx, "maxitSliderProjection", "maxitProjection"),
+    projectionUses(
+      "alternating",
+      "kaczmarz",
+      "dykstra",
+      "admm",
+      "frankWolfe",
+      "barrier",
+      "dc3",
+      "bisection",
+      "haugazeau",
+      "hildreth",
+      "dualAscent",
+      "kktNewton",
+      "awayFrankWolfe",
+      "wolfeMinNorm",
+      "cimmino",
+      "randomKaczmarz",
+      "skm",
+      "pdhg",
+      "fistaDual",
+      "goldfarbIdnani",
+      "douglasRachford",
+      "augLagrangian",
+    ),
+  ),
+];
+
 const SECTIONS: Record<SolverMode, (ctx: SectionContext) => SettingControl[]> = {
   ipm: ipmSection,
   pdhg: pdhgSection,
@@ -101,6 +198,7 @@ const SECTIONS: Record<SolverMode, (ctx: SectionContext) => SettingControl[]> = 
   simplex: simplexSection,
   activeSet: activeSetSection,
   central: centralSection,
+  projection: projectionSection,
 };
 
 // Fills `sec` with the solver's controls and returns the sync that refreshes

@@ -15,7 +15,7 @@ const RENDER_SLOTS = {
   vertices: ["polytopeVertices"],
   trace: ["traceLine", "tracePoints"],
   iterate: ["ellipsoid", "iterateLine", "iteratePoints", "iterateRestartPoints", "iterateHighlight"],
-  overlay: ["iterateStar", "solverStart"],
+  overlay: ["iterateStar", "solverStart", "projectionInterior"],
 } as const;
 export type RenderPassName = keyof typeof RENDER_SLOTS;
 export type RenderSlot = (typeof RENDER_SLOTS)[RenderPassName][number];

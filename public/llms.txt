@@ -11,6 +11,11 @@
 - [The Ellipsoid Method](https://lpviz.net/docs/ellipsoid): localizing sets and separation oracles, the minimum-volume ellipsoid update, deep cuts, the objective ray shoot, the rho = sqrt(c'Pc) termination certificate, and the Chebyshev, analytic (ACCPM) and volumetric (Vaidya) cutting-plane query points
 - [The Central Path](https://lpviz.net/docs/central-path): the logarithmic barrier, analytic centers, Newton path-tracing, connection to interior point methods
 
+## Projection
+
+- [lpviz projection](https://lpviz.net/projection/): a companion app on the same canvas. Users draw a polygon and drag a point; 28 methods map it into the polygon, iteration by iteration. Families: exact projection (face enumeration, Dykstra, Hildreth, Haugazeau, ADMM, dual ascent, semismooth KKT Newton, Goldfarb–Idnani, PDHG, FISTA on the dual, Frank–Wolfe variants, Wolfe's min-norm point), sweeps (POCS, Agmon–Motzkin–Schoenberg, Cimmino, randomized and sampling Kaczmarz, product-space Douglas–Rachford), correction layers from hard-constrained learning (DC3, the safety layer, the quadratic penalty, the augmented Lagrangian), ray methods (RAYEN, Homeomorphic Projection bisection) and interior maps (log-barrier, LOOP-LC gauge map, vertex softmax).
+- [Projection docs overview](https://lpviz.net/projection/docs/), with one page per family: [exact](https://lpviz.net/projection/docs/exact), [sweeps](https://lpviz.net/projection/docs/sweeps), [correction](https://lpviz.net/projection/docs/correction), [ray](https://lpviz.net/projection/docs/ray), [interior](https://lpviz.net/projection/docs/interior)
+
 ## Source and citation
 
 - [GitHub repository](https://github.com/lpviz/lpviz): TypeScript source for the app and all five solvers (MIT licensed)

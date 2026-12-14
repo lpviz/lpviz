@@ -2,6 +2,7 @@ import { DEFAULT_SOLVER_SETTINGS, type SolverMode, type SolverSettings } from "@
 import { type EllipsoidPath, EMPTY_ITERATE_PATH, type IteratePath, type LocalizingSetPath, type ResultView } from "@/features/solver/types";
 import type { Vec } from "@lpviz/math/types";
 import type { ViewportDirtyFlags } from "@/features/viewport/repaint";
+import { IS_PROJECTION_SITE } from "@/app/site";
 
 // The solver's slice of the store: the result panel, the solve and its iterates, and the trace.
 export type SolverState = {
@@ -12,6 +13,8 @@ export type SolverState = {
   // Where IPM/PDHG/primal-simplex begin iterating; null = the solver default
   // (origin). Draggable via the canvas marker.
   solverStartPoint: Vec | null;
+  // /projection: the interior point its marker was dragged to (used while the setting is "dragged")
+  projectionInteriorPoint: Vec | null;
   iteratePath: IteratePath;
   iterateEllipsoids: EllipsoidPath | null;
   iterateLocalizingSets: LocalizingSetPath | null;
@@ -38,9 +41,10 @@ export function freshSolverState(): Omit<SolverState, keyof SolverRuntimeState> 
   return {
     result: { kind: "usage" },
 
-    solverMode: "central",
+    solverMode: IS_PROJECTION_SITE ? "projection" : "central",
     solverSettings: { ...DEFAULT_SOLVER_SETTINGS },
     solverStartPoint: null,
+    projectionInteriorPoint: null,
     iteratePath: EMPTY_ITERATE_PATH,
     iterateEllipsoids: null,
     iterateLocalizingSets: null,
@@ -70,6 +74,7 @@ const TRACE_DIRTY: ViewportDirtyFlags = { trace: true };
 export const SOLVER_DIRTY: Partial<Record<keyof SolverState, ViewportDirtyFlags>> = {
   // the start marker renders in the iterate overlay pass
   solverStartPoint: ITERATE_DIRTY,
+  projectionInteriorPoint: ITERATE_DIRTY,
   solverMode: ITERATE_DIRTY,
   iteratePath: ITERATE_DIRTY,
   iterateEllipsoids: ITERATE_DIRTY,

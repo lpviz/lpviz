@@ -22,7 +22,8 @@ export function haloLift(mu: Float64Array): Float64Array {
 }
 
 const liftOf = (request: SolverWorkerPayload, convergence: Float64Array | undefined): Float64Array | undefined => {
-  if (!convergence) return undefined;
+  // a projection's measure is not a convergence height: its path is drawn flat
+  if (!convergence || request.solver === "projection") return undefined;
   if (request.solver === "pdhg") return Float64Array.from(convergence, (eps) => PDHG_EPS_Z_LIFT * eps);
   if (request.solver === "ipm" && (request.method !== "mpc" || request.homogeneous)) return haloLift(convergence);
   return convergence;

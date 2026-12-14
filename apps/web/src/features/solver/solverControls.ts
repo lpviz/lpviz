@@ -5,6 +5,8 @@ import { type SolverMode, type SolverSettings } from "@/features/solver/solverSe
 import type { Problem, SolverWorkerPayload } from "@/features/solver/types";
 import type { Vec } from "@lpviz/math/types";
 import { hasConstraints, type Polytope } from "@lpviz/polytope/polytope";
+import { NEEDS_BOUNDED } from "@lpviz/solver-engine/projection";
+import { zeroVec } from "@lpviz/math/vec";
 
 // What each solver mode needs from the problem: the reason it cannot run, as the result panel
 // shows it, or the request the worker runs.
@@ -64,6 +66,35 @@ const unboundedObjectiveBlock = messageBlocks(
   "Solver unavailable",
   "Central Path is disabled when the objective points in an unbounded direction. Select IPM, PDHG, or Simplex to see how they handle this unbounded problem.",
 );
+
+// /projection has no objective: the request is the region and the point the start marker sits at
+const projectionControl: SolverControl = {
+  blocker: (s) => {
+    if (isEmptyRegion(s)) return emptyRegionBlock("There is nothing to project onto.");
+    if (NEEDS_BOUNDED.has(s.solverSettings.projectionMethod) && s.polytope?.kind !== "bounded")
+      return messageBlocks("Method unavailable", "This method needs a bounded region (it uses the vertices or a finite gauge). Close the region, or pick another method.");
+    return null;
+  },
+  buildRequest: (s) => {
+    if (!hasConstraints(s.polytope)) return null;
+    const settings = s.solverSettings;
+    return {
+      solver: "projection",
+      constraints: s.polytope.constraints,
+      objective: new Float64Array(s.dimension),
+      point: displayedSolverStartPoint(s) ?? zeroVec(s.dimension),
+      vertices: s.polytope.kind === "bounded" ? s.polytope.vertices : [],
+      method: settings.projectionMethod,
+      maxit: iterations(settings.maxitProjection),
+      relax: settings.projectionRelax,
+      mu: settings.projectionMu,
+      rho: settings.projectionRho,
+      interior: settings.projectionInterior,
+      interiorPoint: s.projectionInteriorPoint,
+      anchors: s.vertices,
+    };
+  },
+};
 
 export const SOLVER_CONTROLS: Record<SolverMode, SolverControl> = {
   central: control({
@@ -172,6 +203,7 @@ export const SOLVER_CONTROLS: Record<SolverMode, SolverControl> = {
       };
     },
   }),
+  projection: projectionControl,
 };
 
 /** The control of the solver mode the store has selected. */

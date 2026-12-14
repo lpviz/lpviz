@@ -1,6 +1,7 @@
 import { centroid } from "@lpviz/math/polygon";
 import { mulberry32, type Rng } from "@lpviz/math/random";
 import type { Vec } from "@lpviz/math/types";
+import { IS_PROJECTION_SITE } from "@/app/site";
 import { randomConvexPolygon, randomObjective } from "./randomPolygon";
 
 export type GalleryProblem = {
@@ -8,7 +9,10 @@ export type GalleryProblem = {
   name: string;
   vertices: Vec[];
   interiorPoint: Vec;
-  objectiveVector: Vec;
+  /** the LP objective; null for a projection preset */
+  objectiveVector: Vec | null;
+  /** the point to project, for a projection preset */
+  point?: Vec;
   isRandom?: boolean;
 };
 
@@ -27,13 +31,16 @@ const regularPolygon = (count: number, radiusX: number, radiusY: number): Vec[] 
 
 function createRandomConvexPolygonProblem(count: number, rng: Rng = Math.random): GalleryProblem {
   const vertices = randomConvexPolygon(count, rng);
-  return {
-    id: "random-convex-polygon",
-    name: "Random",
-    vertices,
-    interiorPoint: centroid(vertices),
-    objectiveVector: randomObjective(rng),
-  };
+  return { id: "random-convex-polygon", name: "Random", vertices, interiorPoint: centroid(vertices), ...forSite(vertices, randomObjective(rng)) };
+}
+
+/** A random shape's objective on the LP site; on /projection, a point outside instead, off in that direction past the farthest vertex. */
+export function forSite(vertices: Vec[], direction: Vec): Pick<GalleryProblem, "objectiveVector" | "point"> {
+  if (!IS_PROJECTION_SITE) return { objectiveVector: direction };
+  const center = centroid(vertices);
+  const length = Math.hypot(direction[0], direction[1]) || 1;
+  const reach = Math.max(...vertices.map((v) => Math.hypot(v[0] - center[0], v[1] - center[1]))) * 1.6;
+  return { objectiveVector: null, point: [center[0] + (direction[0] / length) * reach, center[1] + (direction[1] / length) * reach] };
 }
 
 const randomVertexCount = (rng: Rng): number => RANDOM_POLYGON_MIN_VERTICES + Math.floor(rng() * (RANDOM_POLYGON_MAX_VERTICES - RANDOM_POLYGON_MIN_VERTICES + 1));
@@ -58,7 +65,7 @@ export function requestRandomConvexPolygonProblem(): GalleryProblem | null {
   return createRandomConvexPolygonProblem(count);
 }
 
-export const GALLERY_PROBLEMS: GalleryProblem[] = [
+const LP_GALLERY_PROBLEMS: GalleryProblem[] = [
   {
     id: "pentagon",
     name: "Pentagon",
@@ -140,3 +147,79 @@ export const GALLERY_PROBLEMS: GalleryProblem[] = [
     objectiveVector: [10, 0.2],
   },
 ];
+
+// /projection's presets: a region and a point to project, each picked to show something the methods
+// disagree on (a corner's normal cone, the zig-zag of sweeps in a thin wedge, a sliver's slow
+// convergence, an acute vertex, a near-circle).
+const PROJECTION_GALLERY_PROBLEMS: GalleryProblem[] = [
+  {
+    id: "proj-square",
+    name: "Corner",
+    vertices: [
+      [-6, -6],
+      [6, -6],
+      [6, 6],
+      [-6, 6],
+    ],
+    interiorPoint: [0, 0],
+    objectiveVector: null,
+    point: [13, 10],
+  },
+  {
+    id: "proj-triangle",
+    name: "Triangle",
+    vertices: [
+      [-9, -6],
+      [10, -6],
+      [-1, 9],
+    ],
+    interiorPoint: [0, -1],
+    objectiveVector: null,
+    point: [9, 6],
+  },
+  {
+    id: "proj-wedge",
+    name: "Thin Wedge",
+    vertices: [
+      [-12, 0],
+      [14, 2.5],
+      [14, -2.5],
+    ],
+    interiorPoint: [6, 0],
+    objectiveVector: null,
+    point: [-20, 1.5],
+  },
+  {
+    id: "proj-sliver",
+    name: "Sliver",
+    vertices: [
+      [-24, -8],
+      [-23, -6],
+      [24, 8],
+      [23, 6],
+    ],
+    interiorPoint: [0, 0],
+    objectiveVector: null,
+    point: [30, 1],
+  },
+  { ...createRandomConvexPolygonProblem(DEFAULT_RANDOM_POLYGON_VERTICES, mulberry32(RANDOM_POLYGON_PREVIEW_SEED)), isRandom: true },
+  {
+    id: "proj-sharp",
+    name: "Sharp Vertex",
+    vertices: [
+      [-10, -6],
+      [-10, 6],
+      [2, 6],
+      [9, 0.25],
+      [9.25, -0.25],
+      [2, -6],
+    ],
+    interiorPoint: [-1, 0],
+    objectiveVector: null,
+    point: [15, 2],
+  },
+  { id: "proj-circle", name: "Near-Circle", vertices: regularPolygon(28, 10, 8), interiorPoint: [0, 0], objectiveVector: null, point: [14, 10] },
+  { id: "proj-flat", name: "Flat Facets", vertices: regularPolygon(32, 24, 2.2), interiorPoint: [0, 0], objectiveVector: null, point: [5, 9] },
+];
+
+export const GALLERY_PROBLEMS: GalleryProblem[] = IS_PROJECTION_SITE ? PROJECTION_GALLERY_PROBLEMS : LP_GALLERY_PROBLEMS;

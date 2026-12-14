@@ -441,6 +441,8 @@ select {
 
 .controlPanel .settings-inline-row select {
   width: auto;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -545,7 +547,14 @@ select {
 }
 
 /* the hint's one action: a link in its running text, not one of the sidebar's buttons */
-#sidebar #usageHint .usage-hint__link {
+#sidebar #usageHint .usage-hint__new {
+  display: block;
+  margin-top: 6px;
+  color: #fff;
+  text-underline-offset: 2px;
+}
+
+.usage-hint__link {
   all: unset;
   color: #fff;
   text-decoration: underline;
@@ -863,6 +872,10 @@ select {
   fill: rgba(76, 175, 80, 0.16);
   stroke: #333;
   stroke-width: 1.5;
+}
+
+.problem-gallery__thumb circle {
+  fill: #333;
 }
 
 .problem-gallery__thumb line {

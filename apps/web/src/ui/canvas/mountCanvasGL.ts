@@ -16,6 +16,7 @@ import { PolytopeBaseLayer } from "@/three/layers/PolytopeBaseLayer";
 import { PolytopeRubberBandLayer } from "@/three/layers/PolytopeRubberBandLayer";
 import { PolytopeVerticesLayer } from "@/three/layers/PolytopeVerticesLayer";
 import { SolverStartLayer } from "@/three/layers/SolverStartLayer";
+import { ProjectionInteriorLayer } from "@/three/layers/ProjectionInteriorLayer";
 import { TraceLayer } from "@/three/layers/TraceLayer";
 
 export function mountCanvasGL(parent: HTMLElement, signal: AbortSignal) {
@@ -53,6 +54,7 @@ export function mountCanvasGL(parent: HTMLElement, signal: AbortSignal) {
     createIterateHighlightLayer(),
     createIterateStarLayer(),
     new SolverStartLayer(),
+    new ProjectionInteriorLayer(),
   ];
   for (const layer of layers) mgr.addLayer(layer);
   mgr.precompile(cameraCtl.perspective);

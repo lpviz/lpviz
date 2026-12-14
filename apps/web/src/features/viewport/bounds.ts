@@ -17,6 +17,8 @@ type ZoomFitInputs = {
   objectiveVector: Vec | null;
   currentObjective: Vec | null;
   objectiveHidden: boolean;
+  /** the dragged start; on /projection it is the point being projected, often outside the region */
+  solverStartPoint: Vec | null;
 };
 
 // One pass over every drawn point with no intermediate arrays: a path can hold 100k iterates,
@@ -29,7 +31,7 @@ export function zoomFitTarget(state: ZoomFitInputs & Pick<State, "completionMode
   return { bounds: isOpenUnbounded ? UNBOUNDED_CLIP_BOUNDS : fit!.bounds, zBounds: fit?.zBounds };
 }
 
-function collectZoomFitBounds({ vertices, iteratePath, originalIteratePath, traceBuffer, objectiveVector, currentObjective, objectiveHidden }: ZoomFitInputs) {
+function collectZoomFitBounds({ vertices, iteratePath, originalIteratePath, traceBuffer, objectiveVector, currentObjective, objectiveHidden, solverStartPoint }: ZoomFitInputs) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -65,6 +67,7 @@ function collectZoomFitBounds({ vertices, iteratePath, originalIteratePath, trac
   };
 
   for (const vertex of vertices) addPoint(vertex[0], vertex[1]);
+  if (solverStartPoint && vertices.length > 0) addPoint(solverStartPoint[0], solverStartPoint[1]);
   addPath(iteratePath);
   addPath(originalIteratePath);
   for (const traceEntry of traceBuffer) {

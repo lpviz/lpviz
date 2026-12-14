@@ -162,6 +162,7 @@ export class NumericTrace {
     stride: number,
     private readonly measure: string,
     maxit: number,
+    private readonly objectiveLabel = "Obj",
   ) {
     assertAtMost("maxit", maxit, MAX_ITERATIONS);
     this.points = new FloatBlock(stride);
@@ -219,7 +220,7 @@ export class NumericTrace {
     }
     const restart = new Uint8Array(count);
     for (const i of this.restarts) restart[i] = 1;
-    const header = numericLogHeader(this.points.stride, this.measure);
+    const header = numericLogHeader(this.points.stride, this.measure, this.objectiveLabel);
     return { iterates: iteratesOf(this.points), convergence, log: [{ header, rows: { objective, infeasibility, convergence, restart }, footer }], ...extras };
   }
 }

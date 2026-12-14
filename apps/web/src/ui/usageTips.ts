@@ -1,3 +1,4 @@
+import { IS_PROJECTION_SITE } from "@/app/site";
 import type { State } from "@/features/core/store";
 import { computeDrawingPhase, type DrawingPhase } from "@/features/problem/selectors";
 import { el } from "@/ui/dom";
@@ -87,6 +88,7 @@ export function usageTipsList(): HTMLDivElement {
   const touch = hasCoarsePointer();
   const list = el("div", { className: "usage-tips-list" });
   for (const [title, tips] of USAGE_TIP_SECTIONS) {
+    if (IS_PROJECTION_SITE && title === "3D view") continue;
     const group = el("div", { className: "usage-tips-section" });
     group.append(el("div", { className: "usage-tips-section__title", text: title }));
     for (const tip of tips) {
@@ -127,8 +129,18 @@ function sketchingHint(vertexCount: number, touch: boolean, finishOpenRegion: ()
 export function usageHint(state: State, finishOpenRegion: () => void): HTMLDivElement {
   const touch = hasCoarsePointer();
   const phase = computeDrawingPhase(state);
+  if (IS_PROJECTION_SITE && phase === "ready_for_solvers") {
+    const hint = el("div", { id: "usageHint" });
+    hint.append(touch ? "Drag the ring to move the point being projected." : "Drag the ring to move the point being projected; pick a method below.");
+    return hint;
+  }
   const hint = el("div", { id: "usageHint" });
   hint.append(...(phase === "sketching_polytope" ? sketchingHint(state.vertices.length, touch, finishOpenRegion) : [DRAWING_HINTS[phase][touch ? 1 : 0]]));
+  // until the first vertex, point newcomers at the sibling site
+  if (phase === "empty") {
+    const [href, text] = IS_PROJECTION_SITE ? ["/", "Back to linear programming →"] : ["/projection/", "NEW: Explore projection methods →"];
+    hint.append(el("a", { className: "usage-hint__new", attrs: { href }, text }));
+  }
   return hint;
 }
 

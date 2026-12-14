@@ -1,6 +1,6 @@
 import type { AppActions } from "@/app/appActions";
 import { onAbort } from "@/features/core/lifetime";
-import { GALLERY_PROBLEMS, requestRandomConvexPolygonProblem, type GalleryProblem } from "@/features/problem-gallery/problems";
+import { forSite, GALLERY_PROBLEMS, requestRandomConvexPolygonProblem, type GalleryProblem } from "@/features/problem-gallery/problems";
 import { randomConvexPolygonPreview } from "@/features/problem-gallery/randomPolygon";
 import { el } from "@/ui/dom";
 import { prefersReducedMotion } from "@/ui/media";
@@ -12,14 +12,31 @@ const IDLE = 3000;
 const INSET_GAP = 8;
 // how often the random item's thumbnail changes shape while the strip is open
 const RESHUFFLE_MS = 1000;
-type Shape = Pick<GalleryProblem, "vertices" | "objectiveVector">;
-function pointsAttribute(problem: Pick<GalleryProblem, "vertices">) {
-  const { min, max } = boundsOf(problem.vertices);
+type Shape = Pick<GalleryProblem, "vertices" | "objectiveVector" | "point">;
+// The thumbnail: the region fitted to the box, then the LP objective as an arrow from the middle or,
+// for a projection preset, the point to project as a dot (fitted to the box with the region).
+function shapeMarkup(shape: Shape): string {
+  const { min, max } = boundsOf(shape.point ? [...shape.vertices, shape.point] : shape.vertices);
   const width = Math.max(max[0]! - min[0]!, 1);
   const height = Math.max(max[1]! - min[1]!, 1);
-  return problem.vertices.map((v) => `${(8 + ((v[0] - min[0]!) / width) * 44).toFixed(1)},${(36 - ((v[1] - min[1]!) / height) * 28).toFixed(1)}`).join(" ");
+  // one scale for both axes when a point is shown, so the projection's geometry is not distorted
+  const scale = shape.point ? Math.min(44 / width, 28 / height) : 0;
+  const map = (v: readonly number[]) =>
+    shape.point ? [30 + (v[0]! - (min[0]! + max[0]!) / 2) * scale, 22 - (v[1]! - (min[1]! + max[1]!) / 2) * scale] : [8 + ((v[0]! - min[0]!) / width) * 44, 36 - ((v[1]! - min[1]!) / height) * 28];
+  const polygon = `<polygon points="${shape.vertices
+    .map((v) =>
+      map(v)
+        .map((c) => c.toFixed(1))
+        .join(","),
+    )
+    .join(" ")}"/>`;
+  if (shape.point) {
+    const [px, py] = map(shape.point);
+    return `${polygon}<circle cx="${px!.toFixed(1)}" cy="${py!.toFixed(1)}" r="2.2"/>`;
+  }
+  const objective = shape.objectiveVector ?? [0, 0];
+  return `${polygon}<line x1="30" y1="22" x2="${30 + objective[0]}" y2="${22 - objective[1]}"/>`;
 }
-const shapeMarkup = (shape: Shape) => `<polygon points="${pointsAttribute(shape)}"/><line x1="30" y1="22" x2="${30 + shape.objectiveVector[0]}" y2="${22 - shape.objectiveVector[1]}"/>`;
 
 // The random item's thumbnail keeps reshuffling — a fresh region every
 // RESHUFFLE_MS, crossfaded between two shape layers since SVG point lists
@@ -33,7 +50,8 @@ function createReshuffle(button: HTMLButtonElement) {
   let timer: number | null = null;
   const reshuffle = () => {
     const back = 1 - front;
-    layers[back]!.innerHTML = shapeMarkup(randomConvexPolygonPreview());
+    const preview = randomConvexPolygonPreview();
+    layers[back]!.innerHTML = shapeMarkup({ vertices: preview.vertices, ...forSite(preview.vertices, preview.objectiveVector) });
     layers[back]!.classList.remove("is-faded");
     layers[front]!.classList.add("is-faded");
     front = back;

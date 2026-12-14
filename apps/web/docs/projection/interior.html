@@ -1,0 +1,46 @@
+        <h1>Interior maps</h1>
+        <p class="lede">
+          Instead of correcting points that fall outside, these maps send <em>all</em> of space onto the region — so a network's output is feasible by construction. The catch: points that were already inside
+          move too.
+        </p>
+
+        <p>Drag the gray ring around inside the region with each of these: unlike every other family, the output follows the input only loosely.</p>
+
+        <h2 id="barrier">Log-barrier projection</h2>
+        <p>Replace the hard constraints of the projection with a barrier,</p>
+        <p class="eq">minimize ½‖<var>y</var> − <var>x</var>‖² − μ Σ<sub>i</sub> log(<var>b</var><sub>i</sub> − <var>a</var><sub>i</sub>ᵀ<var>y</var>).</p>
+        <p>
+          The answer is always strictly inside and is a smooth function of <var>x</var> — the point an interior-point layer (OptNet's solver, for instance) passes through before μ reaches zero, and the basis
+          of "smoothed projection" layers. lpviz follows the <em>central path</em> of the projection: damped Newton steps from the Chebyshev center while μ halves from the region's size squared down to the
+          slider's value (relative to that size). Each logged row is the center for one μ. At small μ the output approaches the true projection; at large μ even points deep inside are pulled toward the
+          middle.
+        </p>
+
+        <h2 id="gauge">Gauge map (LOOP-LC)</h2>
+        <p>
+          Li, Kolouri &amp; Mohammadi (2023). A network outputs <var>z</var> in the unit box (through tanh), and the gauge map stretches the box onto the region along rays from an interior point <var>x</var><sub>0</sub>:
+        </p>
+        <p class="eq"><var>y</var> = <var>x</var><sub>0</sub> + (‖<var>z</var>‖<sub>∞</sub> ⁄ γ(<var>z</var>)) <var>z</var>,</p>
+        <p>
+          with γ the region's gauge (see <a href="/projection/docs/ray#radial">RAYEN</a>). The box's boundary goes to the region's boundary and every ray is preserved, so the map is a bijection from the box
+          onto the region. lpviz feeds it <var>z</var> = tanh((<var>x</var> − <var>x</var><sub>0</sub>)/<var>s</var>) with <var>s</var> half the region's extent (at least 1), so you can drag a point across the whole plane
+          and watch where it lands. The blue square is <var>x</var><sub>0</sub>, chosen as on the <a href="/projection/docs/ray#interior-point">Ray page</a>. Bounded regions only.
+        </p>
+
+        <h2 id="vertexSoftmax">Vertex softmax</h2>
+        <p>
+          Frerix, Nießner &amp; Cremers (2020) parametrize a polyhedron by its vertices and rays: the output is a convex combination with softmax weights, feasible for any network output. lpviz drives the
+          weights with the input's distances,
+        </p>
+        <p class="eq"><var>y</var> = Σ<sub>i</sub> softmax<sub>i</sub>(−‖<var>x</var> − <var>v</var><sub>i</sub>‖² ⁄ τ) <var>v</var><sub>i</sub>,</p>
+        <p>
+          with the temperature τ from the μ slider (relative to the region's size squared). Low τ snaps to the nearest vertex; high τ collapses everything onto the vertex average. Never on an edge's interior
+          unless the weights split just so — a reminder that "feasible by construction" can mean "biased by construction". <strong>Entropy</strong> is the weights' entropy. Bounded regions only.
+        </p>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>B. Amos, J. Z. Kolter. OptNet: Differentiable optimization as a layer in neural networks. ICML 2017.</li>
+          <li>M. Li, S. Kolouri, J. Mohammadi. Learning to solve optimization problems with hard linear constraints (LOOP-LC). IEEE Access 2023.</li>
+          <li>T. Frerix, M. Nießner, D. Cremers. Homogeneous linear inequality constraints for neural network activations. CVPR Workshops 2020.</li>
+        </ul>

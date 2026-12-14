@@ -14,6 +14,8 @@ export type DragTarget = (
   | { kind: "point"; index: number }
   | { kind: "constraint"; operation: ConstraintDragOperation; start: Vec; normal: Vec }
   | { kind: "objective" }
+  // /projection: the ray and gauge methods' interior point
+  | { kind: "projection-interior"; grabOffset: Vec }
   | {
       kind: "solver-start";
       // marker minus pointer-ray point at grab time: the ring can render lifted off the z = 0 drag

@@ -82,7 +82,9 @@ export function createAppActions({ solver, share, history, editor }: { solver: S
         interiorPoint: [...problem.interiorPoint],
         polytope: null,
         inequalitiesMessage: null,
-        objectiveVector: [...problem.objectiveVector],
+        objectiveVector: problem.objectiveVector ? [...problem.objectiveVector] : null,
+        // a projection preset brings its point; an LP preset keeps the solver's default start
+        ...(problem.point ? { solverStartPoint: [...problem.point] } : {}),
         currentObjective: null,
         highlightIndex: null,
         highlightIteratePathIndex: null,

@@ -85,6 +85,11 @@ export function dragPatch(target: DragTarget, at: Vec, state: State): Partial<St
       const off = target.grabOffset;
       return { solverStartPoint: off ? [at[0] + off[0], at[1] + off[1]] : at };
     }
+    case "projection-interior": {
+      // dragging it makes it the interior point the methods use
+      const point: Vec = [at[0] + target.grabOffset[0], at[1] + target.grabOffset[1]];
+      return { projectionInteriorPoint: point, solverSettings: { ...state.solverSettings, projectionInterior: "dragged" } };
+    }
     case "objective":
       return { objectiveVector: at };
   }
