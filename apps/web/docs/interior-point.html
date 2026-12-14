@@ -16,7 +16,7 @@
 
         <h2 id="idea">The idea</h2>
         <p>For the LP \(\text{maximize } c^\top x \text{ s.t. } Ax \le b\), introduce a slack \(s = b - Ax \ge 0\) and a dual multiplier \(y_i \ge 0\) for each constraint. A point is optimal exactly when the KKT conditions hold:</p>
-        <p class="eq">\[ Ax + s = b, \qquad A^\top y = c, \qquad s_i y_i = 0 \text{ for all } i, \qquad s, y \ge 0. \]</p>
+        <p class="eq">\[ \begin{gathered} Ax + s = b, \qquad A^\top y = c, \\ s_i y_i = 0 \text{ for all } i, \qquad s, y \ge 0. \end{gathered} \]</p>
         <p>The hard part is <em>complementarity</em> (\(s_i y_i = 0\)): it forces every constraint to be either exactly tight or carry zero price, which is combinatorial. IPMs relax it to \(s_i y_i = \mu\) for a positive parameter \(\mu\), solve that smooth system approximately with Newton's method, and drive \(\mu \to 0\). The solutions of the relaxed system, traced over \(\mu\), form the <a href="/docs/central-path">central path</a> — the smooth curve the iterates loosely follow. This is what makes IPMs polynomial-time in theory (the line of work started by Karmarkar in 1984) and remarkably consistent in practice: iteration counts barely grow with problem size.</p>
 
         <h2 id="algorithm">What one iteration does</h2>
@@ -118,7 +118,7 @@
 
         <h3 id="homogeneous">The homogeneous embedding</h3>
         <p>Check <strong>Homogeneous</strong> and the predictor–corrector solves a slightly larger system, the homogeneous self-dual embedding of Xu, Hung and Ye, instead of the KKT conditions themselves. It adds two scalars: \(\tau\) scales the whole primal–dual point, and \(\kappa\) measures the duality gap. The KKT equations become</p>
-        <p class="eq">\[ Ax + s = b\tau, \qquad A^\top y = c\tau, \qquad b^\top y - c^\top x + \kappa = 0, \qquad s_i y_i = 0, \qquad \tau\kappa = 0, \]</p>
+        <p class="eq">\[ \begin{gathered} Ax + s = b\tau, \qquad A^\top y = c\tau, \qquad b^\top y - c^\top x + \kappa = 0, \\ s_i y_i = 0, \qquad \tau\kappa = 0, \end{gathered} \]</p>
         <p>all with \(s, y, \tau, \kappa \ge 0\). This system always has a solution, whatever the LP. If \(\tau &gt; 0\), the canvas draws \(x/\tau\), the optimum. If \(\tau = 0 &lt; \kappa\), there is no optimum, and the iterate is a Farkas certificate instead: proof that the region is empty or that the objective is unbounded. The footer reads <em>Certified primal infeasible</em> or <em>Certified unbounded</em>, and IPM runs on an empty region while the box is checked. On a solvable LP the path is close to the plain method's, and it often takes fewer iterations, because it never has to reach feasibility before making progress on the gap. The log's \(\mu\) column is \(\mu/\tau^2\), so it stays in the plain method's units. In 3D it is lifted on the same log scale as HALO-LP (see <a href="#halo-3d">below</a>), with the optimum on the floor. This is the form production solvers such as MOSEK use.</p>
 
         <h2 id="halo-lp">HALO-LP: a non-interior-point method</h2>
