@@ -14,6 +14,7 @@ import {
   getCanvasFromClient,
   getDragStartTarget,
   getLogicalFromClient,
+  projectionInteriorNearCanvasPoint,
   solverStartNearCanvasPoint,
   worldDistanceForPixels,
 } from "./hitTesting";
@@ -30,6 +31,7 @@ const DRAG_POLICY: Record<DragTarget["kind"], { immediate: boolean; history: boo
   constraint: { immediate: false, history: true, blocksOnPress: false, derives: true },
   objective: { immediate: true, history: true, blocksOnPress: true, derives: true },
   "solver-start": { immediate: true, history: false, blocksOnPress: true, derives: false },
+  "projection-interior": { immediate: true, history: false, blocksOnPress: true, derives: false },
 };
 
 // The 2-variable polygon editor: vertices, edges and boundary rays dragged on the plane, the
@@ -104,6 +106,13 @@ export function createEditorTools2D(deps: EditorToolsDeps): EditorTools {
   const handleContextMenu = (clientX: number, clientY: number) => {
     const state = getState();
     const canvasPoint = getCanvasFromClient(viewportApi, clientX, clientY);
+
+    // right-clicking the interior marker goes back to the Chebyshev center
+    if (projectionInteriorNearCanvasPoint(viewportApi, state, canvasPoint) && state.solverSettings.projectionInterior !== "chebyshev") {
+      setState({ projectionInteriorPoint: null, solverSettings: { ...state.solverSettings, projectionInterior: "chebyshev" } });
+      onSolverStartMoved();
+      return true;
+    }
 
     // right-clicking the start marker resets it to the solver default
     if (state.solverStartPoint && solverStartNearCanvasPoint(viewportApi, state, canvasPoint)) {

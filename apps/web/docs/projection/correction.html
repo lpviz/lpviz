@@ -1,0 +1,55 @@
+        <h1>Correction layers</h1>
+        <p class="lede">
+          When a projection is too expensive to run inside a network, people correct the output instead: a few gradient steps, a closed-form formula, a single constraint at a time. These are fast and
+          differentiable — and, as the app shows, not always feasible.
+        </p>
+
+        <p>
+          All four leave a point that is already inside <var>P</var> where it is. Outside, watch the <strong>Infeas</strong> column and the note under the log: it says plainly when the output is still
+          infeasible.
+        </p>
+
+        <h2 id="dc3">DC3 correction</h2>
+        <p>Donti, Rolnick &amp; Kolter (2021) complete the equality constraints in closed form, then repair the inequalities with a fixed number of unrolled gradient steps on the squared violation,</p>
+        <p class="eq"><var>y</var> ← <var>y</var> − λ Σ<sub>i</sub> max(0, <var>a</var><sub>i</sub>ᵀ<var>y</var> − <var>b</var><sub>i</sub>) <var>a</var><sub>i</sub>.</p>
+        <p>
+          (In the plane there are no equalities to complete, so lpviz shows the correction.) As in the reference implementation, the steps carry momentum 0.5, and λ is a raw learning rate: it is stable only below about 2 divided by the largest eigenvalue of <var>A</var><sub>V</sub>ᵀ<var>A</var><sub>V</sub> for the violated rows <var>V</var>, so at a sharp corner the default λ = 1 can oscillate or blow up, which the log reports. Two more things to notice. With a few steps or a small λ (the paper uses a handful of steps) it stops outside. And since
+          the gradient vanishes on the boundary, it approaches the violated face rather than the projection, often far from it near a corner. Set the iteration cap to 5 and λ to 0.3 to see the unrolled behavior;
+          FSNet (2025) runs the same kind of feasibility-seeking descent to convergence.
+        </p>
+
+        <h2 id="safetyLayer">Safety layer</h2>
+        <p>Dalal et al. (2018), for safe exploration in reinforcement learning: assume at most one constraint is active, and the projection has the closed form of the most violated one,</p>
+        <p class="eq"><var>y</var> = <var>x</var> − max(0, <var>a</var><sub>i*</sub>ᵀ<var>x</var> − <var>b</var><sub>i*</sub>) <var>a</var><sub>i*</sub>,&nbsp;&nbsp;<var>i</var>* = the most violated row.</p>
+        <p>
+          Exact when <var>x</var> lies in a single edge's normal strip; past a corner the correction slides along the extended edge and may leave another constraint violated. (Dalal et al. pick the row with the largest multiplier rᵢ/‖<var>a</var><sub>i</sub>‖²; lpviz normalizes the rows, so that is the most violated one.) Drag the point across the normal cone of a vertex
+          to see the switch.
+        </p>
+
+        <h2 id="penalty">Quadratic penalty (soft constraints)</h2>
+        <p>What a network trained with a penalty instead of hard constraints effectively computes:</p>
+        <p class="eq">minimize ½‖<var>y</var> − <var>x</var>‖² + <sup>ρ</sup>⁄<sub>2</sub> ‖max(0, <var>A</var><var>y</var> − <var>b</var>)‖².</p>
+        <p>
+          The objective is a convex piecewise quadratic, which lpviz solves exactly by Newton steps on its active set, with a backtracking line search on the objective so the iteration cannot cycle between active sets. The answer is never feasible from outside: off one edge it stops at a fraction 1/(1 + ρ) of
+          the original violation. Drag the <strong>ρ</strong> slider up and watch the output creep toward the boundary without reaching it — the core argument for hard constraints.
+        </p>
+
+        <h2 id="augLagrangian">Augmented Lagrangian</h2>
+        <p>The method of multipliers (Hestenes, Powell, 1969): shift the penalty by multiplier estimates λ and update them after each solve,</p>
+        <p class="eq">
+          <var>y</var> ← argmin ½‖<var>y</var> − <var>x</var>‖² + <sup>ρ</sup>⁄<sub>2</sub> ‖max(0, <var>A</var><var>y</var> − <var>b</var> + λ/ρ)‖², &nbsp; λ ← max(0, λ + ρ(<var>A</var><var>y</var> − <var>b</var>)).
+        </p>
+        <p>
+          The shifts push the penalty's answer outward, toward the boundary, until it lands on the exact projection at a <em>fixed</em> ρ, at a linear rate that improves as ρ grows. Compare it with the plain penalty above, which only gets close as ρ → ∞.
+          Lagrangian-dual training (Fioretto et al., 2020) and primal-dual learning (PDL, Park &amp; Van Hentenryck, 2023) run this outer loop around a network. Here the inner minimization is solved exactly.
+          <strong>dLambda</strong> is the largest multiplier change.
+        </p>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>P. L. Donti, D. Rolnick, J. Z. Kolter. DC3: A learning method for optimization with hard constraints. ICLR 2021.</li>
+          <li>G. Dalal, K. Dvijotham, M. Vecerik, T. Hester, C. Paduraru, Y. Tassa. Safe exploration in continuous action spaces. <a href="https://arxiv.org/abs/1801.08757">arXiv:1801.08757</a>, 2018.</li>
+          <li>M. R. Hestenes. Multiplier and gradient methods. J. Optim. Theory Appl. 1969. M. J. D. Powell. A method for nonlinear constraints in minimization problems. In Optimization, Academic Press, 1969.</li>
+          <li>F. Fioretto, P. Van Hentenryck, T. W. K. Mak, C. Tran, F. Baldo, M. Lombardi. Lagrangian duality for constrained deep learning. ECML PKDD 2020.</li>
+          <li>FSNet: feasibility-seeking neural networks for constrained optimization. 2025.</li>
+        </ul>

@@ -1,10 +1,11 @@
 import { DEFAULT_REPLAY_DURATION_MS } from "@/features/solver/replayDuration";
 import { INDEX_ORDERS, type IndexOrder } from "@lpviz/solver-engine/crissCross";
 import type { QueryPoint } from "@lpviz/solver-engine/cuttingPlane";
+import { INTERIOR_POINTS, type InteriorPointKind, PROJECTION_METHODS, type ProjectionMethod } from "@lpviz/solver-engine/projection";
 import { ENTERING_RULES, type EnteringRule, LEAVING_RULES, type LeavingRule } from "@lpviz/solver-engine/simplex";
 
 // Index order is the share link's wire identity (compactUrl): only ever append.
-export const SOLVER_MODES = ["central", "ipm", "simplex", "pdhg", "ellipsoid", "activeSet"] as const;
+export const SOLVER_MODES = ["central", "ipm", "simplex", "pdhg", "ellipsoid", "activeSet", "projection"] as const;
 export type SolverMode = (typeof SOLVER_MODES)[number];
 
 export const SOLVER_LABELS: Record<SolverMode, string> = {
@@ -14,6 +15,7 @@ export const SOLVER_LABELS: Record<SolverMode, string> = {
   pdhg: "PDHG",
   ellipsoid: "Query-Point",
   activeSet: "Active-Set",
+  projection: "Projection",
 };
 
 // Which point of the localizing set the ellipsoid mode queries next: "ellipsoid" is the ellipsoid
@@ -37,6 +39,22 @@ export type PdhgMethod = (typeof PDHG_METHODS)[number];
 // Which active-set method the Active-Set mode runs (see @lpviz/solver-engine/pdas, crissCross, seidel and megiddo).
 const ACTIVE_SET_METHODS = ["pdas", "crissCross", "seidel", "megiddo"] as const;
 export type ActiveSetMethod = (typeof ACTIVE_SET_METHODS)[number];
+
+// /projection's sidebar buttons: families of methods, each with its own method select (the first is
+// the one a button picks). Every method is in exactly one family.
+export const PROJECTION_GROUPS = [
+  {
+    id: "exact",
+    label: "Exact",
+    methods: ["euclidean", "dykstra", "hildreth", "haugazeau", "admm", "dualAscent", "kktNewton", "goldfarbIdnani", "pdhg", "fistaDual", "frankWolfe", "awayFrankWolfe", "wolfeMinNorm"],
+  },
+  { id: "sweeps", label: "Sweeps", methods: ["alternating", "kaczmarz", "cimmino", "randomKaczmarz", "skm", "douglasRachford"] },
+  { id: "correction", label: "Correction", methods: ["dc3", "safetyLayer", "penalty", "augLagrangian"] },
+  { id: "ray", label: "Ray", methods: ["radial", "bisection"] },
+  { id: "interior", label: "Interior", methods: ["barrier", "gauge", "vertexSoftmax"] },
+] as const satisfies readonly { id: string; label: string; methods: readonly ProjectionMethod[] }[];
+
+export const projectionGroupOf = (method: ProjectionMethod) => PROJECTION_GROUPS.find((g) => (g.methods as readonly ProjectionMethod[]).includes(method))!;
 
 export type SolverSettings = {
   alphaMax: number;
@@ -73,6 +91,12 @@ export type SolverSettings = {
   activeSetSeed: number;
   activeSetIndexOrder: IndexOrder;
   maxitActiveSet: number;
+  projectionMethod: ProjectionMethod;
+  projectionRelax: number;
+  projectionInterior: InteriorPointKind;
+  projectionMu: number;
+  projectionRho: number;
+  maxitProjection: number;
   objectiveAngleStep: number;
   objectiveRotationSpeed: number;
   // Total wall-clock length of an "Animate" replay: the replay maps elapsed time onto the whole
@@ -153,6 +177,14 @@ const SOLVER_SETTING_SPECS: { [K in keyof SolverSettings]: SettingSpec<SolverSet
   activeSetIdentify: { default: true, owner: "activeSet", wire: { slot: 24, codec: "bool" } },
   // Seidel's insertion order: the seed of its shuffle
   activeSetSeed: { default: 1, owner: "activeSet", range: ["1", "50", "1"], wire: { slot: 32, codec: "int" } },
+  // /projection: the map that takes the start marker into the region (see @lpviz/solver-engine/projection)
+  projectionMethod: { default: "euclidean", owner: "projection", values: PROJECTION_METHODS, wire: { slot: 34, codec: { enumeration: PROJECTION_METHODS } } },
+  projectionRelax: { default: 1, owner: "projection", range: ["0.05", "1.95", "0.05"], wire: { slot: 35, codec: { scaled: 1e4 } } },
+  projectionMu: { default: 0.01, owner: "projection", range: ["0.001", "0.5", "0.001"], wire: { slot: 36, codec: { scaled: 1e4 } } },
+  projectionRho: { default: 1, owner: "projection", range: ["0.05", "10", "0.05"], wire: { slot: 37, codec: { scaled: 1e4 } } },
+  // the ray and gauge methods' interior point; dragging its marker selects "dragged"
+  projectionInterior: { default: "chebyshev", owner: "projection", values: INTERIOR_POINTS, wire: { slot: 39, codec: { enumeration: INTERIOR_POINTS } } },
+  maxitProjection: { default: 200, owner: "projection", wire: { slot: 38, codec: "int" } },
   objectiveAngleStep: { default: 0.1, owner: "global", range: ["0.01", "0.5", "0.01"], wire: { slot: 16, codec: { scaled: 1e4 } }, legacyKey: "r" },
   objectiveRotationSpeed: { default: 1, owner: "global", range: ["0.2", "3", "0.1"], wire: { slot: 17, codec: { scaled: 1e4 } }, legacyKey: "q" },
   replayDurationMs: { default: DEFAULT_REPLAY_DURATION_MS, owner: "local" },

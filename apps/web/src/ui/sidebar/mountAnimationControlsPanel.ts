@@ -1,3 +1,4 @@
+import { IS_PROJECTION_SITE } from "@/app/site";
 import { settingRange } from "@/features/solver/solverSettings";
 import type { AppActions } from "@/app/appActions";
 import type { State } from "@/features/core/store";
@@ -15,7 +16,8 @@ export function mountAnimationControlsPanel(
   const animate = button("Animate", () => actions.toggleReplay());
   const start = button("Rotate Objective", () => actions.startRotation());
   const stop = button("Stop Rotation", () => actions.stopMotion());
-  root.append(el("div", { className: "button-group" }, [animate]), el("div", { className: "button-group" }, [start, stop]));
+  // /projection has no objective to rotate
+  root.append(el("div", { className: "button-group" }, [animate]), ...(IS_PROJECTION_SITE ? [] : [el("div", { className: "button-group" }, [start, stop])]));
   const rot = el("div", { className: "objective-rotation", attrs: { hidden: "" } });
   const angle = range("objectiveAngleStepSlider", ...settingRange("objectiveAngleStep"), (v) => actions.updateSolverSetting("objectiveAngleStep", parseFloat(v)));
   const speed = range("objectiveRotationSpeedSlider", ...settingRange("objectiveRotationSpeed"), (v) => actions.updateSolverSetting("objectiveRotationSpeed", parseFloat(v)));

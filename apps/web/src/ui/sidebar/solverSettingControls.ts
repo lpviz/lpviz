@@ -34,8 +34,10 @@ export type SectionContext = { set: SettingUpdater };
 export type SettingControl = { nodes: Node[]; sync: (settings: SolverSettings) => void };
 
 /** Follow a setting without fighting the person typing in the field. */
+// a focused text or slider input is mid-edit and keeps its value; a select has no half-typed state,
+// and one just used keeps focus while the canvas changes its setting (dragging /projection's interior marker)
 function setInputValue(input: HTMLInputElement | HTMLSelectElement, value: string) {
-  if (document.activeElement !== input) input.value = value;
+  if (input instanceof HTMLSelectElement || document.activeElement !== input) input.value = value;
 }
 
 /** The controls laid out together in one `<div class="{className}">`. */

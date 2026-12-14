@@ -1,0 +1,78 @@
+        <h1>Projection sweeps</h1>
+        <p class="lede">
+          The oldest way into a polyhedron: project onto one violated half-plane, then another, until nothing is violated. Each step is a one-line formula, which is why these methods solve CT reconstructions
+          and feasibility layers alike — but where they land is <em>a</em> feasible point, not the nearest one.
+        </p>
+
+        <p>
+          Projecting onto a single half-plane { <var>y</var> : <var>a</var>ᵀ<var>y</var> ≤ <var>b</var> } with ‖<var>a</var>‖ = 1 is closed form: if the residual <var>r</var> = <var>a</var>ᵀ<var>y</var> −
+          <var>b</var> is positive, move <var>r</var> along −<var>a</var>. Every method here applies that step with a <strong>relaxation</strong> λ ∈ (0, 2): λ = 1 lands on the line, λ &lt; 1 stops short, λ
+          &gt; 1 overshoots into the region (and often finishes sooner). The methods differ only in <em>which</em> half-planes they step for.
+        </p>
+        <p>
+          Drag the input around a corner of your region and compare the outputs with <a href="/projection/docs/exact#euclidean">the exact projection</a>: the sweeps stop as soon as they are feasible, wherever
+          that is, and their <strong>Dist</strong> is larger.
+        </p>
+
+        <h2 id="alternating">Alternating projections (POCS)</h2>
+        <p>
+          Cycle through the half-planes in order, stepping for each one that is violated. Von Neumann (1933) proved convergence for two subspaces; Bregman (1965) and Gubin, Polyak &amp; Raik (1967) for convex
+          sets, under the name <em>projections onto convex sets</em>. One log row per step; the order of your edges is the order of the sweep.
+        </p>
+
+        <h2 id="kaczmarz">Most violated (Agmon–Motzkin–Schoenberg)</h2>
+        <p>
+          Agmon (1954) and Motzkin &amp; Schoenberg (1954): always step for the half-plane with the largest residual. It is the greedy counterpart of Kaczmarz's cyclic method (1937, for equations) and
+          converges linearly, at a rate set by how "pointed" the region is at the answer. <strong>Resid</strong> is the residual it corrected.
+        </p>
+
+        <h2 id="cimmino">Cimmino's simultaneous projections</h2>
+        <p>Cimmino (1938): project onto <em>every</em> half-plane at once and move to the average,</p>
+        <p class="eq">
+          <var>y</var> ← <var>y</var> − <sup>λ</sup>⁄<sub><var>m</var></sub> Σ<sub>i</sub> max(0, <var>a</var><sub>i</sub>ᵀ<var>y</var> − <var>b</var><sub>i</sub>) <var>a</var><sub>i</sub>.
+        </p>
+        <p>
+          Fully parallel (it is a gradient step of size λ on (1/2<var>m</var>) Σ max(0, <var>a</var><sub>i</sub>ᵀ<var>y</var> − <var>b</var><sub>i</sub>)²), and smooth where the others are jagged — but with <var>m</var> rows and only a few violated, the average is small and it creeps.
+          Raise λ toward 2 to see it speed up.
+        </p>
+
+        <h2 id="randomKaczmarz">Randomized Kaczmarz</h2>
+        <p>
+          Strohmer &amp; Vershynin (2009) showed that picking the row at random (with probability proportional to ‖<var>a</var><sub>i</sub>‖², here uniform since rows are normalized) gives an expected linear
+          rate independent of the row order; Leventhal &amp; Lewis (2010) extended it to inequalities. lpviz uses a fixed seed, so the same drawing always gives the same picture. Only steps that moved are
+          logged.
+        </p>
+
+        <h2 id="skm">Sampling Kaczmarz–Motzkin</h2>
+        <p>
+          De Loera, Haddock &amp; Needell (2017) interpolate between the two: draw a random sample of rows (here half of them), and step for the most violated row in the sample. A sample of one is randomized
+          Kaczmarz, a sample of all is the greedy method; in between, each step is cheap and still well-aimed. <strong>Convex-SKM-Net</strong> (2026) uses block half-space corrections of this kind as a
+          low-latency constraint layer for networks.
+        </p>
+
+        <h2 id="douglasRachford">Douglas–Rachford (product space)</h2>
+        <p>
+          Pierra's trick (1984) turns <var>m</var> half-planes into two sets: keep one copy <var>z</var><sub><var>i</var></sub> of the point per half-plane, and alternate between the product of the half-planes
+          and the "diagonal" where all copies agree. Douglas–Rachford reflects through both instead of projecting: with <var>y</var> the average of the copies,
+        </p>
+        <p class="eq"><var>z</var><sub><var>i</var></sub> ← <var>z</var><sub><var>i</var></sub> + <var>P</var><sub><var>i</var></sub>(2<var>y</var> − <var>z</var><sub><var>i</var></sub>) − <var>y</var>,</p>
+        <p>
+          and the output is the average <var>y</var>. It finds a feasible point, not the nearest one, and its path tends to spiral rather than zig-zag. The same iteration is a popular heuristic for nonconvex
+          feasibility problems, such as phase retrieval.
+        </p>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>J. von Neumann. Functional operators, vol. II. 1933 (published 1950).</li>
+          <li>L. M. Bregman. The method of successive projection for finding a common point of convex sets. Soviet Math. Dokl. 1965.</li>
+          <li>L. G. Gubin, B. T. Polyak, E. V. Raik. The method of projections for finding the common point of convex sets. USSR Comp. Math. 1967.</li>
+          <li>S. Agmon. The relaxation method for linear inequalities. Canadian J. Math. 1954. T. S. Motzkin, I. J. Schoenberg, same volume.</li>
+          <li>S. Kaczmarz. Angenäherte Auflösung von Systemen linearer Gleichungen. 1937.</li>
+          <li>G. Cimmino. Calcolo approssimato per le soluzioni dei sistemi di equazioni lineari. La Ricerca Scientifica 1938.</li>
+          <li>T. Strohmer, R. Vershynin. A randomized Kaczmarz algorithm with exponential convergence. J. Fourier Anal. Appl. 2009.</li>
+          <li>D. Leventhal, A. S. Lewis. Randomized methods for linear constraints: convergence rates and conditioning. Math. Oper. Res. 2010.</li>
+          <li>J. A. De Loera, J. Haddock, D. Needell. A sampling Kaczmarz–Motzkin algorithm for linear feasibility. SIAM J. Sci. Comput. 2017.</li>
+          <li>G. Pierra. Decomposition through formalization in a product space. Math. Programming 1984.</li>
+          <li>F. J. Aragón Artacho, J. M. Borwein, M. K. Tam. Recent results on Douglas–Rachford methods for combinatorial optimization problems. J. Optim. Theory Appl. 2014.</li>
+          <li>H. Zhu, X. Zhang, Q. Hou. Convex-SKM-Net: Low-latency block halfspace corrections for neural convex constraint satisfaction. <a href="https://arxiv.org/abs/2610.38197">arXiv:2610.38197</a>, 2026.</li>
+        </ul>

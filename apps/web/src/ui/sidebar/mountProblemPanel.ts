@@ -1,9 +1,10 @@
 import type { AppActions } from "@/app/appActions";
+import { IS_PROJECTION_SITE } from "@/app/site";
 import type { State } from "@/features/core/store";
 import { el } from "@/ui/dom";
 import { renderOn } from "@/ui/renderOn";
 import { NULL_STATE_LOGO_SVG } from "@/ui/logo";
-import { hasObjective, hasRegion, READY_FOR_SOLVERS_KEYS } from "@/features/problem/selectors";
+import { displayedSolverStartPoint, hasObjective, hasRegion, READY_FOR_SOLVERS_KEYS } from "@/features/problem/selectors";
 import { formatConstraint } from "@lpviz/polytope/constraints";
 
 const VARIABLE_NAMES = ["x", "y", "z"];
@@ -25,9 +26,9 @@ export function mountProblemPanel(parent: HTMLElement, actions: Pick<AppActions,
   const frame = el("div", { id: "terminal-container2" });
   const topResult = el("div", { id: "topResult" });
   const nullState = el("div", { id: "nullStateMessage", attrs: { role: "img", "aria-label": "lpviz logo" }, html: NULL_STATE_LOGO_SVG });
-  const maximize = el("div", { id: "maximize", text: "maximize" });
+  const maximize = el("div", { id: "maximize", text: IS_PROJECTION_SITE ? "project" : "maximize" });
   const objective = el("div", { id: "objectiveDisplay" });
-  const subjectTo = el("div", { id: "subjectTo", text: "subject to" });
+  const subjectTo = el("div", { id: "subjectTo", text: IS_PROJECTION_SITE ? "onto" : "subject to" });
   // delegated hover handlers: rows are rebuilt on every polytope change, so
   // per-row listeners would be re-created each time
   const inequalities = el("div", {
@@ -45,11 +46,19 @@ export function mountProblemPanel(parent: HTMLElement, actions: Pick<AppActions,
   parent.append(frame);
   let lastItemsKey: unknown[] | null = null;
   function render(state: State) {
-    const objectiveActive = hasObjective(state);
     nullState.hidden = !(state.vertices.length === 0 && state.objectiveVector === null && state.currentObjective === null);
-    maximize.hidden = !(state.completionMode !== "draft" && objectiveActive);
-    objective.classList.toggle("objective-item", objectiveActive);
-    objective.textContent = formatObjectiveDisplay(state.objectiveVector);
+    if (IS_PROJECTION_SITE) {
+      // "project (x, y) onto" the constraints: the input point stands where the objective would
+      const point = displayedSolverStartPoint(state);
+      maximize.hidden = point === null;
+      objective.classList.toggle("objective-item", point !== null);
+      objective.textContent = point ? `(${point.map((v) => Math.round(v * 1000) / 1000).join(", ")})` : "";
+    } else {
+      const objectiveActive = hasObjective(state);
+      maximize.hidden = !(state.completionMode !== "draft" && objectiveActive);
+      objective.classList.toggle("objective-item", objectiveActive);
+      objective.textContent = formatObjectiveDisplay(state.objectiveVector);
+    }
     subjectTo.hidden = !hasRegion(state);
 
     // objective-only updates (every rotation step) must not rebuild the
@@ -78,5 +87,5 @@ export function mountProblemPanel(parent: HTMLElement, actions: Pick<AppActions,
       );
     });
   }
-  renderOn([...READY_FOR_SOLVERS_KEYS, "inequalitiesMessage"], render, signal);
+  renderOn([...READY_FOR_SOLVERS_KEYS, "inequalitiesMessage", ...(IS_PROJECTION_SITE ? (["solverStartPoint", "solverMode"] as const) : [])], render, signal);
 }

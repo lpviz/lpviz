@@ -11,6 +11,7 @@ import type { HPDLPOptions } from "@lpviz/solver-engine/hpdlp";
 import type { PDHGOptions } from "@lpviz/solver-engine/pdhg";
 import type { Iterates, LogSection, NumericRow, SolverResult } from "@lpviz/solver-engine/result";
 import type { SimplexOptions } from "@lpviz/solver-engine/simplex";
+import type { ProjectionOptions } from "@lpviz/solver-engine/projection";
 
 // ---------- the store's shapes ----------
 
@@ -72,7 +73,9 @@ export type SolverWorkerPayload =
   | ({ solver: "pdhg" } & Problem & Omit<PDHGOptions, "tol"> & { method: PdhgMethod; hsd: boolean } & Pick<HPDLPOptions, "nu" | "adaptiveWeight">)
   | ({ solver: "activeSet" } & Problem & Omit<PDASOptions, "tol"> & Pick<CrissCrossOptions, "order"> & Pick<SeidelOptions, "seed"> & { method: ActiveSetMethod })
   | ({ solver: "central" } & DrawnProblem & Omit<CentralPathOptions, "interiorPoint">)
-  | ({ solver: "ellipsoid" } & DrawnProblem & Omit<EllipsoidOptions, "tol"> & { queryPoint: EllipsoidQueryPoint });
+  | ({ solver: "ellipsoid" } & DrawnProblem & Omit<EllipsoidOptions, "tol"> & { queryPoint: EllipsoidQueryPoint })
+  // /projection: no objective (the problem's is zeros), the start marker as the point to project
+  | ({ solver: "projection" } & Problem & Omit<ProjectionOptions, "tol">);
 
 export type SolverWorkerRequest = SolverWorkerPayload & { id: number };
 

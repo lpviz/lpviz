@@ -1,0 +1,53 @@
+        <h1>Ray methods</h1>
+        <p class="lede">
+          Pick a point <var>x</var><sub>0</sub> strictly inside the region. Every other point lies on a ray from it, and every ray leaves the region exactly once. Stopping there is a feasibility map with no
+          optimization at all.
+        </p>
+
+        <p>
+          Both methods here return the same point for a linear region: <var>x</var> itself if it is inside, otherwise where the segment from <var>x</var><sub>0</sub> to <var>x</var> crosses the boundary. They
+          differ in how they find it, which matters for regions you can only query by membership.
+        </p>
+
+        <h2 id="radial">Radial projection (RAYEN)</h2>
+        <p>Tordesillas, How &amp; Hutter (2023). With <var>d</var> = <var>x</var> − <var>x</var><sub>0</sub>, the <em>gauge</em> of the shifted region is a ratio test,</p>
+        <p class="eq">
+          γ(<var>d</var>) = max<sub>i</sub> <var>a</var><sub>i</sub>ᵀ<var>d</var> ⁄ (<var>b</var><sub>i</sub> − <var>a</var><sub>i</sub>ᵀ<var>x</var><sub>0</sub>),&nbsp;&nbsp;&nbsp;<var>y</var> = <var>x</var><sub>0</sub> + <var>d</var> ⁄ max(1, γ(<var>d</var>)).
+        </p>
+        <p>
+          γ &lt; 1 means <var>x</var> is inside (kept); γ &gt; 1 scales it back onto the boundary. One step, always feasible, cheap to differentiate. The price is distance: the output sits on the line to
+          <var>x</var><sub>0</sub>, not at the nearest point, so near a long edge it can land far along it. The <strong>Gauge</strong> column shows γ. In an open region, a ray that never leaves gives γ ≤ 0
+          and the point is kept.
+        </p>
+
+        <h2 id="bisection">Bisection (Homeomorphic Projection)</h2>
+        <p>
+          Liang, Chen &amp; Low (2023) map a network's output through a learned homeomorphism and then, if it is still infeasible, <em>bisect</em> on the segment between an interior point and the output for
+          the last feasible point. Bisection only asks "is this point feasible?", so it works for any convex set; for a polygon it converges to the radial answer one halving at a time. The log's
+          <strong>Bracket</strong> is the length of the remaining interval.
+        </p>
+
+        <h2 id="interior-point">Choosing the interior point</h2>
+        <p>Both methods depend entirely on <var>x</var><sub>0</sub> (the blue square). The <em>Interior point</em> dropdown offers:</p>
+        <ul>
+          <li><strong>Chebyshev center</strong> — the center of the largest inscribed circle, one LP. The default. On an open region the largest circle can be infinite, or its center not unique (a strip), so lpviz looks for it inside a box around your drawn points, which keeps it on screen.</li>
+          <li>
+            <strong>Analytic center</strong> — the maximizer of Σ log(<var>b</var><sub>i</sub> − <var>a</var><sub>i</sub>ᵀ<var>y</var>), found by Newton's method. It depends on the constraint description, not
+            just the shape; it does not exist for an open region, where lpviz falls back to the Chebyshev center.
+          </li>
+          <li><strong>Vertex centroid</strong> — the average of the vertices (bounded regions).</li>
+          <li>
+            <strong>Dragged</strong> — drag the square anywhere inside and the dropdown switches to it; right-click the square to go back. A dragged point outside the region is refused (the log says so) and
+            the Chebyshev center is used.
+          </li>
+        </ul>
+        <p>
+          Move the square toward an edge and watch outputs crowd onto that edge: the closer <var>x</var><sub>0</sub> is to the boundary, the more distorted the map. RAYEN's paper discusses choosing
+          <var>x</var><sub>0</sub> well; the <a href="/projection/docs/interior#gauge">gauge map</a> uses the same point.
+        </p>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>J. Tordesillas, J. P. How, M. Hutter. RAYEN: Imposition of hard convex constraints on neural networks. 2023.</li>
+          <li>E. Liang, M. Chen, S. H. Low. Homeomorphic projection to ensure neural-network solution feasibility for constrained optimization. 2023.</li>
+        </ul>

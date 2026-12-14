@@ -1,4 +1,5 @@
 import type { AppActions } from "@/app/appActions";
+import { IS_PROJECTION_SITE } from "@/app/site";
 import { button, el, labelFor } from "@/ui/dom";
 import { renderOn } from "@/ui/renderOn";
 
@@ -30,9 +31,10 @@ export function mountToolbar(parent: HTMLElement, actions: Pick<AppActions, "res
     icon("Reset Zoom (Home)", ICONS.home, () => actions.resetView()),
     icon("Zoom", ICONS.fit, () => actions.zoomToFit()),
     icon("Reset (clear everything)", ICONS.reset, () => actions.reset(), "resetButton"),
-    toggle3d,
+    // /projection has no objective to lift the iterates by, so no 3D view
+    ...(IS_PROJECTION_SITE ? [] : [toggle3d]),
     icon("Share this configuration", ICONS.share, () => actions.share(), "shareButton"),
-    zScaleControl,
+    ...(IS_PROJECTION_SITE ? [] : [zScaleControl]),
   ]);
   parent.append(root);
   renderOn(

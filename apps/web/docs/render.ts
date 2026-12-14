@@ -6,31 +6,67 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DOCS_PAGES, type DocsPage } from "./pages";
+import { PROJECTION_DOCS_PAGES } from "./projection/pages";
 
 const ORIGIN = "https://lpviz.net";
-// The table is non-empty by construction (the overview is its first entry).
-const overview = DOCS_PAGES[0]!;
-const articles = DOCS_PAGES.slice(1);
-const APP_DESCRIPTION = "Interactive web app for visualizing linear programming solvers: Simplex, active-set methods, interior point methods, PDHG, the ellipsoid method, and the central path.";
 
-const pagePath = (page: DocsPage): string => (page === overview ? "/docs/" : `/docs/${page.slug}`);
+/** A set of documentation pages: the LP site's at /docs, /projection's at /projection/docs. */
+export interface DocsSite {
+  /** the pages, the overview first */
+  pages: readonly DocsPage[];
+  /** URL prefix of the pages, without the trailing slash */
+  base: string;
+  /** the app the pages document */
+  app: string;
+  appDescription: string;
+  /** the directory of the body fragments */
+  dir: string;
+}
+
+const LP_DOCS: DocsSite = {
+  pages: DOCS_PAGES,
+  base: "/docs",
+  app: "/",
+  appDescription: "Interactive web app for visualizing linear programming solvers: Simplex, active-set methods, interior point methods, PDHG, the ellipsoid method, and the central path.",
+  dir: import.meta.dirname,
+};
+
+const PROJECTION_DOCS: DocsSite = {
+  pages: PROJECTION_DOCS_PAGES,
+  base: "/projection/docs",
+  app: "/projection/",
+  appDescription:
+    "Interactive web app for visualizing projections onto polyhedra: exact Euclidean projection, alternating projections, and the feasibility layers of hard-constrained neural networks.",
+  dir: join(import.meta.dirname, "projection"),
+};
+
+export const DOCS_SITES: readonly DocsSite[] = [LP_DOCS, PROJECTION_DOCS];
+
+// The page functions below read the site being rendered.
+let site: DocsSite = LP_DOCS;
+// The table is non-empty by construction (the overview is its first entry).
+const overviewOf = () => site.pages[0]!;
+
+const pagePath = (page: DocsPage): string => (page === overviewOf() ? `${site.base}/` : `${site.base}/${page.slug}`);
 const pageUrl = (page: DocsPage): string => ORIGIN + pagePath(page);
 const text = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 const title = (page: DocsPage): string => page.title ?? `${page.og.title} — lpviz Docs`;
+const articlesOf = () => site.pages.slice(1);
 // every article opens with its place under the overview
-const breadcrumbs = (page: DocsPage): string => (page === overview ? "" : `        <p class="breadcrumbs"><a href="${pagePath(overview)}">${text(overview.nav)}</a> / ${text(page.nav)}</p>\n`);
+const breadcrumbs = (page: DocsPage): string =>
+  page === overviewOf() ? "" : `        <p class="breadcrumbs"><a href="${pagePath(overviewOf())}">${text(overviewOf().nav)}</a> / ${text(page.nav)}</p>\n`;
 
 // The page's schema.org graph: the app and its documentation collection on the overview, the
 // article and its breadcrumbs on every other page.
 function jsonLdGraph(page: DocsPage): object[] {
-  if (page === overview) {
+  if (page === overviewOf()) {
     return [
       {
         "@type": "WebApplication",
-        "@id": `${ORIGIN}/#app`,
+        "@id": `${ORIGIN}${site.app}#app`,
         name: "lpviz",
-        url: `${ORIGIN}/`,
-        description: APP_DESCRIPTION,
+        url: `${ORIGIN}${site.app}`,
+        description: site.appDescription,
         applicationCategory: "EducationalApplication",
         operatingSystem: "Any (web browser)",
       },
@@ -39,8 +75,8 @@ function jsonLdGraph(page: DocsPage): object[] {
         "@id": pageUrl(page),
         name: page.schema.name,
         description: page.schema.description,
-        isPartOf: { "@id": `${ORIGIN}/#app` },
-        hasPart: articles.map((article) => ({ "@type": "TechArticle", name: article.schema.name, url: pageUrl(article) })),
+        isPartOf: { "@id": `${ORIGIN}${site.app}#app` },
+        hasPart: articlesOf().map((article) => ({ "@type": "TechArticle", name: article.schema.name, url: pageUrl(article) })),
       },
     ];
   }
@@ -50,13 +86,13 @@ function jsonLdGraph(page: DocsPage): object[] {
       headline: page.og.title,
       description: page.schema.description,
       url: pageUrl(page),
-      isPartOf: { "@type": "CollectionPage", "@id": pageUrl(overview) },
+      isPartOf: { "@type": "CollectionPage", "@id": pageUrl(overviewOf()) },
     },
     {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "lpviz", item: `${ORIGIN}/` },
-        { "@type": "ListItem", position: 2, name: overview.nav, item: pageUrl(overview) },
+        { "@type": "ListItem", position: 2, name: overviewOf().nav, item: pageUrl(overviewOf()) },
         { "@type": "ListItem", position: 3, name: page.nav, item: pageUrl(page) },
       ],
     },
@@ -72,19 +108,20 @@ const jsonLd = (page: DocsPage): string =>
 
 // The last article's "next" leads back to the overview.
 function pager(page: DocsPage): string {
-  const i = DOCS_PAGES.indexOf(page);
-  const prev = DOCS_PAGES[i - 1];
-  const next = DOCS_PAGES[i + 1] ?? overview;
-  const nextDir = page === overview ? "Start with →" : next === overview ? "Back to" : "Next →";
+  const i = site.pages.indexOf(page);
+  const prev = site.pages[i - 1];
+  const next = site.pages[i + 1] ?? overviewOf();
+  const nextDir = page === overviewOf() ? "Start with →" : next === overviewOf() ? "Back to" : "Next →";
   const links: string[] = [];
-  if (prev) links.push(`          <a href="${pagePath(prev)}"><span class="dir">${prev === overview ? "← Back to" : "← Previous"}</span>${text(prev.pager)}</a>`);
+  if (prev) links.push(`          <a href="${pagePath(prev)}"><span class="dir">${prev === overviewOf() ? "← Back to" : "← Previous"}</span>${text(prev.pager)}</a>`);
   links.push(`          <a class="next" href="${pagePath(next)}"><span class="dir">${nextDir}</span>${text(next.pager)}</a>`);
   return links.join("\n");
 }
 
-export function renderDocsPage(page: DocsPage): string {
-  const body = readFileSync(join(import.meta.dirname, `${page.slug}.html`), "utf8");
-  const nav = DOCS_PAGES.map((p) => `        <a href="${pagePath(p)}"${p === page ? ' class="is-active" aria-current="page"' : ""}>${text(p.nav)}</a>`);
+export function renderDocsPage(page: DocsPage, docs: DocsSite = LP_DOCS): string {
+  site = docs;
+  const body = readFileSync(join(site.dir, `${page.slug}.html`), "utf8");
+  const nav = site.pages.map((p) => `        <a href="${pagePath(p)}"${p === page ? ' class="is-active" aria-current="page"' : ""}>${text(p.nav)}</a>`);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -97,7 +134,7 @@ export function renderDocsPage(page: DocsPage): string {
     />
     <link rel="canonical" href="${pageUrl(page)}" />
     <link rel="stylesheet" href="/docs/docs.css" />
-    <meta property="og:type" content="${page === overview ? "website" : "article"}" />
+    <meta property="og:type" content="${page === overviewOf() ? "website" : "article"}" />
     <meta property="og:site_name" content="lpviz" />
     <meta property="og:title" content="${text(page.og.title)}" />
     <meta property="og:description" content="${text(page.og.description)}" />
@@ -112,7 +149,7 @@ ${jsonLd(page)}
   <body>
     <header class="site-header">
       <nav aria-label="Documentation">
-        <a class="brand" href="/">lpviz</a>
+        <a class="brand" href="${site.app}">lpviz${site === PROJECTION_DOCS ? " projection" : ""}</a>
 ${nav.join("\n")}
       </nav>
     </header>
@@ -126,7 +163,7 @@ ${pager(page)}
     </main>
     <footer class="site-footer">
       <div>
-        <a href="${ORIGIN}/">lpviz.net</a> · <a href="https://github.com/lpviz/lpviz">GitHub</a> · <a href="https://arxiv.org/abs/2604.27518">Paper (arXiv:2604.27518)</a> · Free &amp; open source, MIT licensed. All solvers run in your browser.
+        <a href="${ORIGIN}/">lpviz.net</a> · ${site === PROJECTION_DOCS ? `<a href="/docs/">LP solver docs</a>` : `<a href="/projection/docs/">Projection docs</a>`} · <a href="https://github.com/lpviz/lpviz">GitHub</a> · <a href="https://arxiv.org/abs/2604.27518">Paper (arXiv:2604.27518)</a> · Free &amp; open source, MIT licensed. All solvers run in your browser.
       </div>
     </footer>
   </body>

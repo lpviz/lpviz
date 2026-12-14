@@ -4,7 +4,7 @@
 import type { State } from "@/features/core/store";
 import { getEditorContext } from "@/features/polytope-editor/editorSession";
 import type { DragTarget } from "@/features/polytope-editor/editorState";
-import { displayedSolverStartPoint } from "@/features/problem/selectors";
+import { displayedProjectionInterior, displayedSolverStartPoint } from "@/features/problem/selectors";
 import { iterateHeight } from "@/features/solver/types";
 import type { ViewportApi } from "@/features/viewport/runtime";
 import { showsDepth } from "@/features/viewport/viewportState";
@@ -100,6 +100,9 @@ export function getDragStartTarget(viewportApi: ViewportApi, state: State, clien
     return { kind: "objective", viewAnchor3D: getViewAnchor3D(state, state.objectiveVector) };
   }
 
+  const interior = projectionInteriorNearCanvasPoint(viewportApi, state, canvasPoint);
+  if (interior) return { kind: "projection-interior", grabOffset: [interior[0] - logicalCoords[0], interior[1] - logicalCoords[1]] };
+
   const startPoint = solverStartNearCanvasPoint(viewportApi, state, canvasPoint);
   if (startPoint) {
     return {
@@ -140,6 +143,11 @@ export function getDragStartTarget(viewportApi: ViewportApi, state: State, clien
   }
 
   return null;
+}
+
+export function projectionInteriorNearCanvasPoint(viewportApi: ViewportApi, state: State, canvasPoint: PointXY): Vec | null {
+  const point = displayedProjectionInterior(state);
+  return point && withinRadiusPx(viewportApi, canvasPoint, point, SOLVER_START_HIT_RADIUS_PX, 0) ? point : null;
 }
 
 export function solverStartNearCanvasPoint(viewportApi: ViewportApi, state: State, canvasPoint: PointXY): Vec | null {

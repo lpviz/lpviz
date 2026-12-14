@@ -14,6 +14,7 @@ import { pdas } from "@lpviz/solver-engine/pdas";
 import { pdhg } from "@lpviz/solver-engine/pdhg";
 import type { SolverResult } from "@lpviz/solver-engine/result";
 import { simplex } from "@lpviz/solver-engine/simplex";
+import { project } from "@lpviz/solver-engine/projection";
 import { SOLVER_LABELS, type SolverMode } from "./solverSettings";
 import { packSolverResponse } from "./resultPacking";
 import type { SolverWorkerPayload, SolverWorkerRequest } from "./types";
@@ -67,7 +68,13 @@ const RUN: { [K in SolverMode]: (payload: Extract<SolverWorkerPayload, { solver:
       ? ellipsoid(vertices, constraints, objective, { ...withTol(options), deepCuts })
       : cuttingPlane(vertices, constraints, objective, { ...withTol(options), queryPoint });
   },
+  projection: (payload) => {
+    const { solver: _, constraints, objective: _objective, ...options } = payload;
+    return project(constraints, { ...options, tol: PROJECTION_TOLERANCE });
+  },
 };
+
+const PROJECTION_TOLERANCE = 1e-8;
 
 function executeSolver(data: SolverWorkerPayload): SolverResult {
   try {

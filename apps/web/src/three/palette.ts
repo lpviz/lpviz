@@ -13,6 +13,7 @@ export const PALETTE = {
   trace: "#ffa500",
   ellipsoid: "#377eb8",
   solverStart: "#8a8a8a",
+  projectionInterior: "#377eb8",
 } as const;
 
 export const STROKE = {
@@ -32,5 +33,6 @@ export const SPRITE = {
   iterate: 8,
   tracePoint: 6,
   solverStart: 15,
+  projectionInterior: 12,
   iterateStar: 27,
 } as const;

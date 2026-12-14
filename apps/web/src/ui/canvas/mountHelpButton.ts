@@ -1,3 +1,4 @@
+import { IS_PROJECTION_SITE } from "@/app/site";
 import { el } from "@/ui/dom";
 import { usageTipsList } from "@/ui/usageTips";
 
@@ -15,7 +16,7 @@ export function mountHelpButton(stage: HTMLElement, viewport: HTMLElement, signa
   });
   const docsLink = el("a", {
     className: "help-panel__docs-link",
-    attrs: { href: "/docs/" },
+    attrs: { href: IS_PROJECTION_SITE ? "/projection/docs/" : "/docs/" },
     text: "Docs: how each solver works →",
   });
   panel.append(el("div", { className: "help-panel__title", text: "Usage Tips" }), usageTipsList(), docsLink);

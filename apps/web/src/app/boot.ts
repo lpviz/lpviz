@@ -6,9 +6,11 @@ import { applyUrlParamsOnce, shareLink } from "@/features/share/shareLink";
 import { createSolverActions } from "@/features/solver/solverActions";
 import { createCanvasStage } from "@/ui/canvas/canvasStage";
 import { mountSidebar } from "@/ui/sidebar/mountSidebar";
+import { IS_PROJECTION_SITE } from "@/app/site";
 
 export function boot(root: HTMLElement) {
   root.replaceChildren();
+  if (IS_PROJECTION_SITE) document.title = "lpviz: Visualize projections onto polyhedra";
   const lifetime = new AbortController();
   const { signal } = lifetime;
 

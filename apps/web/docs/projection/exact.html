@@ -1,0 +1,164 @@
+        <h1>Exact projections</h1>
+        <p class="lede">
+          Every method on this page converges to the same point: the nearest point Π<sub>P</sub>(<var>x</var>) of the region to the input. What differs is the route — and the route is what a differentiable
+          optimization layer pays for on every forward pass.
+        </p>
+
+        <p>All ten solve the quadratic program</p>
+        <p class="eq">minimize ½‖<var>y</var> − <var>x</var>‖²&nbsp;&nbsp;subject to&nbsp;&nbsp;<var>A</var><var>y</var> ≤ <var>b</var>,</p>
+        <p>
+          whose dual is maximize −½‖<var>A</var>ᵀλ‖² + λᵀ(<var>A</var><var>x</var> − <var>b</var>) over λ ≥ 0, with <var>y</var> = <var>x</var> − <var>A</var>ᵀλ. Primal methods walk <var>y</var>; dual methods
+          walk λ and read <var>y</var> off it. lpviz normalizes every row to unit length, so a residual <var>a</var><sub>i</sub>ᵀ<var>y</var> − <var>b</var><sub>i</sub> is a distance.
+        </p>
+
+        <h2 id="euclidean">Euclidean (exact, by face enumeration)</h2>
+        <p>
+          The projection lies in the relative interior of exactly one face of <var>P</var>, and on that face it is the projection onto the face's affine hull — a linear solve, <var>y</var> = <var>x</var> −
+          <var>A</var><sub>S</sub>ᵀ(<var>A</var><sub>S</sub><var>A</var><sub>S</sub>ᵀ)⁻¹(<var>A</var><sub>S</sub><var>x</var> − <var>b</var><sub>S</sub>). lpviz tries every set <var>S</var> of at most
+          <var>n</var> rows, keeps the feasible candidates, and returns the nearest. Exponential in the dimension, instant in the plane, and it is the reference every other method is compared against. In
+          learning, this is the layer <strong>OptNet</strong> (Amos &amp; Kolter, 2017) and <strong>cvxpylayers</strong> (Agrawal et al., 2019) compute with an interior-point or conic solver, differentiating
+          the KKT conditions implicitly.
+        </p>
+        <p><em>Log:</em> two rows, <var>x</var> and the projection; the last column is the distance.</p>
+
+        <h2 id="dykstra">Dykstra's algorithm</h2>
+        <p>
+          Cyclic projections onto the half-planes find <em>a</em> feasible point (see <a href="/projection/docs/sweeps">Sweeps</a>), not the nearest one. Dykstra (1983; Boyle &amp; Dykstra, 1986) fixes that
+          by remembering, for each half-plane <var>i</var>, the correction <var>p</var><sub>i</sub> it applied last time and adding it back before projecting again:
+        </p>
+        <p class="eq">
+          <var>z</var> = Π<sub>i</sub>(<var>y</var> + <var>p</var><sub>i</sub>),&nbsp;&nbsp;<var>p</var><sub>i</sub> ← <var>y</var> + <var>p</var><sub>i</sub> − <var>z</var>,&nbsp;&nbsp;<var>y</var> ←
+          <var>z</var>.
+        </p>
+        <p>
+          The corrections let the iterate slide back out of a half-plane it was pushed into unnecessarily, and the sweep converges to Π<sub>P</sub>(<var>x</var>). The log records one row per sweep;
+          <strong>dCorr</strong> is how far the corrections moved in the sweep. The stop is on the corrections, not on <var>y</var>: <var>y</var> can stall for many sweeps while the corrections are still drifting toward the answer (Birgin &amp; Raydan, 2005), and a stop on <var>y</var> alone declares convergence at the wrong point.
+        </p>
+
+        <h2 id="hildreth">Hildreth's method</h2>
+        <p>Hildreth (1957) found the same algorithm from the dual side, a quarter century earlier: coordinate ascent on the dual, one multiplier at a time,</p>
+        <p class="eq">λ<sub>i</sub> ← max(0, λ<sub>i</sub> + <var>a</var><sub>i</sub>ᵀ<var>y</var> − <var>b</var><sub>i</sub>),&nbsp;&nbsp;<var>y</var> = <var>x</var> − <var>A</var>ᵀλ.</p>
+        <p>
+          For half-spaces Dykstra's corrections are exactly λ<sub>i</sub><var>a</var><sub>i</sub>, so the two paths coincide — compare them in the app. <strong>dLambda</strong> is the largest multiplier
+          change in the sweep.
+        </p>
+
+        <h2 id="haugazeau">Haugazeau's method</h2>
+        <p>Haugazeau (1968) keeps the iterates on a monotone path toward the projection. From <var>y</var>, project onto the most violated half-plane to get <var>z</var>; both half-spaces</p>
+        <p class="eq">
+          { <var>w</var> : (<var>w</var> − <var>y</var>)ᵀ(<var>x</var> − <var>y</var>) ≤ 0 }&nbsp;&nbsp;and&nbsp;&nbsp;{ <var>w</var> : (<var>w</var> − <var>z</var>)ᵀ(<var>y</var> − <var>z</var>) ≤ 0 }
+        </p>
+        <p>
+          contain <var>P</var>, so the next iterate is the projection of the <em>original</em> <var>x</var> onto their intersection — a two-constraint problem with a closed form. The distance to
+          <var>x</var> grows monotonically and the iterates converge to Π<sub>P</sub>(<var>x</var>) — the scheme behind many "strongly convergent" variants of projection algorithms.
+        </p>
+
+        <h2 id="admm">ADMM / Douglas–Rachford (Π-net)</h2>
+        <p>
+          Split the projection as min ½‖<var>y</var> − <var>x</var>‖² subject to <var>A</var><var>y</var> = <var>z</var>, <var>z</var> ≤ <var>b</var>, the splitting of the OSQP solver (Stellato et al., 2020).
+          ADMM alternates a linear solve, a clip and a dual update:
+        </p>
+        <p class="eq">
+          (<var>I</var> + ρ<var>A</var>ᵀ<var>A</var>)<var>y</var> = <var>x</var> + ρ<var>A</var>ᵀ(<var>z</var> − <var>u</var>)<br />
+          <var>z</var> = min(<var>A</var><var>y</var> + <var>u</var>, <var>b</var>)<br />
+          <var>u</var> ← <var>u</var> + <var>A</var><var>y</var> − <var>z</var>
+        </p>
+        <p>
+          ADMM is Douglas–Rachford splitting applied to the dual. <strong>Π-net</strong> (Grontas, Terpin, Balta, D'Andrea &amp; Lygeros, 2025) uses exactly this kind of operator splitting as the forward pass
+          of a hard-constrained network, and the implicit function theorem for the backward pass. The matrix <var>I</var> + ρ<var>A</var>ᵀ<var>A</var> never changes, so a solver factors it once, which is why it scales (in the plane lpviz simply solves the 2×2 system each time). <strong>ρ</strong> trades primal against dual progress;
+          try 0.1 and 10. <strong>Resid</strong> is the larger of the primal and dual residuals.
+        </p>
+
+        <h2 id="dualAscent">Dual ascent</h2>
+        <p>Projected gradient ascent on the dual, every multiplier at once:</p>
+        <p class="eq">λ ← max(0, λ + <sup>λ-step</sup>⁄<sub>‖<var>A</var>ᵀ<var>A</var>‖</sub> (<var>A</var><var>y</var> − <var>b</var>)),&nbsp;&nbsp;<var>y</var> = <var>x</var> − <var>A</var>ᵀλ.</p>
+        <p>
+          Unlike Hildreth's sweep, it is fully parallel — the kind of multiplier update primal-dual learning schemes build on (PDL, Park &amp; Van Hentenryck, 2023, learns the multipliers in an augmented-Lagrangian loop) — but it is slower, and the path typically approaches
+          from outside. The <strong>λ</strong> slider scales the step (up to twice the safe step 1/‖<var>A</var>ᵀ<var>A</var>‖).
+        </p>
+
+        <h2 id="kktNewton">KKT Newton (KKT-Hardnet)</h2>
+        <p>
+          Write the optimality conditions <var>y</var> − <var>x</var> + <var>A</var>ᵀλ = 0 and complementarity between λ ≥ 0 and the slack <var>s</var> = <var>b</var> − <var>A</var><var>y</var> ≥ 0 as one
+          nonsmooth system, using the Fischer–Burmeister function
+        </p>
+        <p class="eq">φ(λ<sub>i</sub>, <var>s</var><sub>i</sub>) = √(λ<sub>i</sub>² + <var>s</var><sub>i</sub>²) − λ<sub>i</sub> − <var>s</var><sub>i</sub>,</p>
+        <p>
+          which is zero exactly when λ<sub>i</sub>, <var>s</var><sub>i</sub> ≥ 0 and λ<sub>i</sub><var>s</var><sub>i</sub> = 0. Semismooth Newton with a backtracking line search on the residual converges in a
+          handful of steps, quadratically near the answer. <strong>KKT-Hardnet</strong> (Iftakher et al., 2025) builds its projection layer this way. <strong>|F|</strong> is the residual norm.
+        </p>
+
+        <h2 id="goldfarbIdnani">Goldfarb–Idnani dual active set</h2>
+        <p>
+          The classic exact QP method, and the one behind the <code>quadprog</code> package. Start at the unconstrained minimizer — <var>x</var> itself — and repeatedly pick the most violated constraint
+          <var>p</var>. Move along its normal with the already-active constraints held tight, <var>z</var> = <var>a</var><sub><var>p</var></sub> − <var>N</var><var>N</var><sup>+</sup><var>a</var><sub><var>p</var></sub>, until either <var>p</var> becomes tight (add it to the active set) or an active
+          multiplier would turn negative (drop that constraint and keep pushing on <var>p</var>). Every step keeps the multipliers nonnegative, so it is a dual method: the iterates are infeasible until the
+          last one, which is the exact projection after finitely many steps. <strong>Viol</strong> is the largest violation.
+        </p>
+
+        <h2 id="pdhg">PDHG (Chambolle–Pock)</h2>
+        <p>The primal-dual hybrid gradient method on the saddle point</p>
+        <p class="eq">min<sub><var>y</var></sub> max<sub>λ ≥ 0</sub> ½‖<var>y</var> − <var>x</var>‖² + λᵀ(<var>A</var><var>y</var> − <var>b</var>):</p>
+        <p>
+          a proximal step in <var>y</var>, <var>y</var>⁺ = (<var>y</var> − τ<var>A</var>ᵀλ + τ<var>x</var>)/(1 + τ), then a projected ascent step in λ at the extrapolated point 2<var>y</var>⁺ − <var>y</var>. lpviz takes
+          τ = σ = 0.95/‖<var>A</var>‖, inside the convergence condition τσ‖<var>A</var>‖² &lt; 1. This is the iteration under PDLP and PDQP and the unrolled primal-dual layers of learning to optimize. Its
+          path spirals in instead of zig-zagging. <strong>Resid</strong> is the size of the last step in either variable, divided by τ.
+        </p>
+
+        <h2 id="fistaDual">FISTA on the dual</h2>
+        <p>
+          The dual of the projection is max<sub>λ ≥ 0</sub> −½‖<var>A</var>ᵀλ‖² + λᵀ(<var>A</var><var>x</var> − <var>b</var>), with the primal read off as <var>y</var> = <var>x</var> − <var>A</var>ᵀλ. <a href="#dualAscent">Dual ascent</a>
+          climbs it with plain projected gradient steps; FISTA (Beck &amp; Teboulle, 2009) adds Nesterov momentum, improving the dual rate from O(1/<var>k</var>) to O(1/<var>k</var>²). lpviz also restarts the
+          momentum whenever it points against the last step (O'Donoghue &amp; Candès, 2015), which removes the overshoot that otherwise shows up as loops in the path. <strong>|G|</strong> is the gradient-map residual,
+          which is zero exactly at the answer.
+        </p>
+
+        <h2 id="frankWolfe">Frank–Wolfe</h2>
+        <p>
+          Frank &amp; Wolfe (1956). A note on "converged" for both Frank–Wolfe variants: the FW gap bounds ½‖<var>y</var> − Π<sub>P</sub>(<var>x</var>)‖², so lpviz stops when the gap is below tol²/2, which puts the output within tol of the projection; thin regions often need more than the default iteration cap. Linearize ½‖<var>y</var> − <var>x</var>‖² at the iterate, minimize the linearization over <var>P</var> (an LP, whose answer is a vertex), and step toward that vertex with
+          an exact line search. Every iterate is a convex combination of vertices, so it is always feasible — no projection is ever needed, which is why Frank–Wolfe layers are popular for structured outputs
+          (e.g. SparseMAP, Niculae et al., 2018). The cost: when the answer is on an edge, the iterates zig-zag between its two vertices with a sublinear rate. <strong>FW gap</strong> bounds the
+          suboptimality. Needs a bounded region (vertices).
+        </p>
+
+        <h2 id="awayFrankWolfe">Away-step Frank–Wolfe</h2>
+        <p>
+          Keep the iterate's weights on the vertices, and at each step compare the usual move toward the best vertex with a move <em>away</em> from the worst vertex currently in use. Taking away steps when
+          they are better (Wolfe, 1970; Guélat &amp; Marcotte, 1986 for a linear rate under strict complementarity; Lacoste-Julien &amp; Jaggi, 2015 for the global linear rate) removes the zig-zag: vertices that should not be in the answer are dropped, and convergence on a polytope becomes
+          linear. Compare the path with plain Frank–Wolfe when <var>x</var> projects onto the middle of an edge.
+        </p>
+
+        <h2 id="wolfeMinNorm">Wolfe's minimum-norm point</h2>
+        <p>
+          Shift the vertices by −<var>x</var>; the projection is then the point of their convex hull nearest the origin. Wolfe's algorithm (1976) maintains a <em>corral</em> — an affinely independent set of
+          vertices — and the minimum-norm point of its affine hull, adding the vertex most opposite the current point (major cycle) and dropping vertices whose weights would turn negative (minor cycles). Like
+          simplex it is finite: in the plane it ends in at most a few steps, landing on a vertex, an edge, or the interior. The same routine powers submodular minimization (Fujishige–Wolfe).
+        </p>
+
+        <h2 id="references">References</h2>
+        <ul>
+          <li>B. Amos, J. Z. Kolter. OptNet: Differentiable optimization as a layer in neural networks. ICML 2017.</li>
+          <li>A. Agrawal, B. Amos, S. Barratt, S. Boyd, S. Diamond, J. Z. Kolter. Differentiable convex optimization layers. NeurIPS 2019.</li>
+          <li>R. L. Dykstra. An algorithm for restricted least squares regression. JASA 1983. J. P. Boyle, R. L. Dykstra, 1986.</li>
+          <li>C. Hildreth. A quadratic programming procedure. Naval Research Logistics Quarterly 1957.</li>
+          <li>Y. Haugazeau. Sur les inéquations variationnelles et la minimisation de fonctionnelles convexes. Thèse, Université de Paris, 1968.</li>
+          <li>B. Stellato et al. OSQP: An operator splitting solver for quadratic programs. Math. Prog. Comp. 2020.</li>
+          <li>
+            P. D. Grontas, A. Terpin, E. C. Balta, R. D'Andrea, J. Lygeros. Pinet: Optimizing hard-constrained neural networks with orthogonal projection layers.
+            <a href="https://arxiv.org/abs/2508.10480">arXiv:2508.10480</a>, 2025.
+          </li>
+          <li>S. Park, P. Van Hentenryck. Self-supervised primal-dual learning for constrained optimization. AAAI 2023.</li>
+          <li>
+            A. Iftakher, R. Golder, B. N. Roy, M. M. F. Hasan. Physics-informed neural networks with hard nonlinear equality and inequality constraints (KKT-Hardnet).
+            <a href="https://arxiv.org/abs/2507.08124">arXiv:2507.08124</a>, 2025.
+          </li>
+          <li>M. Frank, P. Wolfe. An algorithm for quadratic programming. Naval Research Logistics Quarterly 1956.</li>
+          <li>S. Lacoste-Julien, M. Jaggi. On the global linear convergence of Frank–Wolfe optimization variants. NeurIPS 2015.</li>
+          <li>P. Wolfe. Finding the nearest point in a polytope. Math. Programming 1976.</li>
+          <li>E. G. Birgin, M. Raydan. Robust stopping criteria for Dykstra's algorithm. SIAM J. Sci. Comput. 2005.</li>
+          <li>D. Goldfarb, A. Idnani. A numerically stable dual method for solving strictly convex quadratic programs. Math. Programming 1983.</li>
+          <li>A. Chambolle, T. Pock. A first-order primal-dual algorithm for convex problems with applications to imaging. J. Math. Imaging Vis. 2011.</li>
+          <li>A. Beck, M. Teboulle. A fast iterative shrinkage-thresholding algorithm for linear inverse problems. SIAM J. Imaging Sci. 2009.</li>
+          <li>B. O'Donoghue, E. Candès. Adaptive restart for accelerated gradient schemes. Found. Comput. Math. 2015.</li>
+          <li>J. Guélat, P. Marcotte. Some comments on Wolfe's "away step". Math. Programming 1986.</li>
+        </ul>

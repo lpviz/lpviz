@@ -1,3 +1,4 @@
+import { IS_PROJECTION_SITE } from "@/app/site";
 import type { State } from "@/features/core/store";
 import { COMPLETION_MODES, type CompletionMode } from "@/features/polytope-editor/editorState";
 import {
@@ -88,7 +89,9 @@ export function buildSharedStatePatch(sharedState: SharedAppState, { dimension, 
   const mappedVertices = Array.isArray(sharedState.vertices) ? sharedState.vertices.map((vertex) => finiteVec(vertex, dimension)).filter((vertex): vertex is Vec => vertex !== null) : [];
   const completionMode =
     sharedState.completionMode !== undefined && COMPLETION_MODES.includes(sharedState.completionMode) ? sharedState.completionMode : mappedVertices.length > 2 ? "closed" : "draft";
-  const solverMode = SOLVER_MODES.includes(sharedState.solverMode) ? sharedState.solverMode : "central";
+  // each site keeps to its own solvers: /projection runs only projections, the LP site never does
+  const known = SOLVER_MODES.includes(sharedState.solverMode) ? sharedState.solverMode : "central";
+  const solverMode = IS_PROJECTION_SITE ? "projection" : known === "projection" ? "central" : known;
 
   return {
     vertices: mappedVertices,

@@ -27,15 +27,15 @@ function coordinateHeaders(n: number): string {
 }
 
 /** The columns every log's header shares after the iteration: the coordinates and the objective. */
-export function iterateHeaders(n: number): string {
+export function iterateHeaders(n: number, objective = "Obj"): string {
   const { measure } = logColumnWidths(n);
-  return `${coordinateHeaders(n)} ${"Obj".padStart(measure)}`;
+  return `${coordinateHeaders(n)} ${objective.padStart(measure)}`;
 }
 
 /** The header of a numeric log: iteration, the coordinates, the objective, the infeasibility and the solver's measure. */
-export function numericLogHeader(n: number, measure: string): string {
+export function numericLogHeader(n: number, measure: string, objective = "Obj"): string {
   const { measure: width } = logColumnWidths(n);
-  return `${"Iter".padStart(ITERATION_COLUMN_WIDTH)} ${iterateHeaders(n)} ${"Infeas".padStart(width)} ${measure.padStart(width)}`;
+  return `${"Iter".padStart(ITERATION_COLUMN_WIDTH)} ${iterateHeaders(n, objective)} ${"Infeas".padStart(width)} ${measure.padStart(width)}`;
 }
 
 /** The coordinate columns of one log row. */

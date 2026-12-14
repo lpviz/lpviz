@@ -1,3 +1,4 @@
+import { IS_PROJECTION_SITE } from "@/app/site";
 import { getState, setState } from "@/features/core/store";
 import { decodeSharedState, encodeSharedState } from "@/features/share/compactUrl";
 import { decodeLegacySharedState } from "@/features/share/legacyLink";
@@ -25,7 +26,7 @@ export function applyUrlParamsOnce({ viewportApi, derivePolytope }: { viewportAp
     setState({ ...buildSharedStatePatch(sharedState, current), inequalitiesMessage: null, highlightIndex: null });
     const state = getState();
     if (state.completionMode !== "draft") derivePolytope();
-    if (sharedState.is3DMode === true && !state.is3DMode) viewportApi.start3DTransition(true);
+    if (sharedState.is3DMode === true && !state.is3DMode && !IS_PROJECTION_SITE) viewportApi.start3DTransition(true);
   };
   if (!params.has("s")) return;
   try {
