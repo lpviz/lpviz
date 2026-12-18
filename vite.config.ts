@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig, type Connect, type Plugin } from "vite";
 import { DOCS_PAGES } from "./apps/web/docs/pages";
+import { katexAssets } from "./apps/web/docs/math";
 import { renderDocsPage } from "./apps/web/docs/render";
 
 const { version } = JSON.parse(readFileSync(new URL("./apps/web/package.json", import.meta.url), "utf8")) as { version: string };
@@ -32,6 +33,12 @@ function docsPages(): Plugin {
       return;
     }
     const slug = pathname === "/docs" || pathname === "/docs/" ? "index" : pathname.match(/^\/docs\/([\w-]+)\/?$/)?.[1];
+    const asset = pathname.startsWith("/docs/katex/") ? katexAssets().find((a) => `/${a.fileName}` === pathname) : undefined;
+    if (asset) {
+      res.setHeader("Content-Type", pathname.endsWith(".css") ? "text/css; charset=utf-8" : "font/woff2");
+      res.end(asset.source);
+      return;
+    }
     const page = DOCS_PAGES.find((p) => p.slug === slug);
     if (!page) return next();
     res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -42,6 +49,7 @@ function docsPages(): Plugin {
     name: "docs-pages",
     generateBundle() {
       for (const page of DOCS_PAGES) this.emitFile({ type: "asset", fileName: `docs/${page.slug}.html`, source: renderDocsPage(page) });
+      for (const asset of katexAssets()) this.emitFile({ type: "asset", ...asset });
       this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemap() });
     },
     configureServer(server) {

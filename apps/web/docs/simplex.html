@@ -20,18 +20,18 @@
         <p>Invented by George Dantzig in 1947, Simplex remains a workhorse of practical optimization. Its geometry is exactly what lpviz shows: each iterate in the log is a vertex, and consecutive iterates share an edge.</p>
 
         <h2 id="setup">How lpviz sets up the problem</h2>
-        <p>Your drawing defines the LP <span class="mono">maximize <var>c</var>ᵀ<var>x</var> s.t. <var>A</var><var>x</var> ≤ <var>b</var></span>, with one row per edge. Simplex operates on <em>standard form</em> (equality constraints, nonnegative variables), so lpviz converts first:</p>
+        <p>Your drawing defines the LP \(\text{maximize } c^\top x \text{ s.t. } Ax \le b\), with one row per edge. Simplex operates on <em>standard form</em> (equality constraints, nonnegative variables), so lpviz converts first:</p>
         <ul>
-          <li>Each coordinate is split as <var>x</var> = <var>x</var>⁺ − <var>x</var>⁻ with <var>x</var>⁺, <var>x</var>⁻ ≥ 0, since points on the canvas may have negative coordinates.</li>
-          <li>Each inequality gains a slack variable: <var>a</var><sub>i</sub>ᵀ<var>x</var> + <var>s</var><sub>i</sub> = <var>b</var><sub>i</sub>, <var>s</var><sub>i</sub> ≥ 0. Geometrically, <var>s</var><sub>i</sub> is the distance-like margin to constraint <var>i</var>; a vertex of your polygon is exactly a point where enough slacks are zero.</li>
+          <li>Each coordinate is split as \(x = x^+ - x^-\) with \(x^+, x^- \ge 0\), since points on the canvas may have negative coordinates.</li>
+          <li>Each inequality gains a slack variable: \(a_i^\top x + s_i = b_i\), \(s_i \ge 0\). Geometrically, \(s_i\) is the distance-like margin to constraint \(i\); a vertex of your polygon is exactly a point where enough slacks are zero.</li>
         </ul>
-        <p>A <em>basis</em> is a choice of <var>m</var> variables (one per constraint) allowed to be nonzero; solving the basis system yields the vertex it represents. The bit-string in the iteration log is this basis: one <code>0</code>/<code>1</code> per standard-form variable, with <code>1</code> marking a basic variable.</p>
+        <p>A <em>basis</em> is a choice of \(m\) variables (one per constraint) allowed to be nonzero; solving the basis system yields the vertex it represents. The bit-string in the iteration log is this basis: one <code>0</code>/<code>1</code> per standard-form variable, with <code>1</code> marking a basic variable.</p>
 
         <h3 id="two-phases">Two phases</h3>
         <p>Simplex needs a feasible vertex to start from, and finding one is itself an LP. lpviz uses the classic <strong>two-phase method</strong>:</p>
         <ol>
           <li><strong>Phase 1</strong> adds one artificial variable per constraint and maximizes minus their sum. Artificials measure constraint violation, so driving them to zero lands on a genuine vertex of your region. If the Phase 1 optimum is negative, no feasible point exists and the LP is declared infeasible. Any artificials still lingering in the basis at value zero are pivoted out before Phase 2.</li>
-          <li><strong>Phase 2</strong> starts from that vertex and optimizes the true objective <var>c</var>ᵀ<var>x</var>.</li>
+          <li><strong>Phase 2</strong> starts from that vertex and optimizes the true objective \(c^\top x\).</li>
         </ol>
         <p>Both phases are shown: the Phase 1 iterates are drawn in a different color than the Phase 2 path, and the sidebar log separates the two blocks. On many drawings Phase 1 is short — but tilt or translate your region and you can watch it grow.</p>
 
@@ -42,10 +42,10 @@
           <li><strong>Leaving variable (ratio test):</strong> increase the entering variable until some basic variable hits zero; the minimum ratio decides which one leaves; ties are broken by index — lowest by default, or highest via the <em>Leaving rule</em> setting. Geometrically, this is sliding along an edge until the next constraint becomes tight.</li>
           <li><strong>Unboundedness:</strong> if no basic variable ever hits zero, the edge is a ray on which the objective grows forever — the log reports <em>LP is unbounded</em>. You can trigger this by leaving the region open in the objective direction.</li>
         </ol>
-        <p><strong>Degenerate pivots</strong> happen when the minimum ratio is zero: the basis changes but the vertex does not move. In the log you'll see consecutive iterations with identical coordinates but different basis strings — the algorithm is reindexing the same corner before it can leave it. Vertices where more than <var>n</var> constraints meet (easy to create by dragging edges) produce exactly this.</p>
+        <p><strong>Degenerate pivots</strong> happen when the minimum ratio is zero: the basis changes but the vertex does not move. In the log you'll see consecutive iterations with identical coordinates but different basis strings — the algorithm is reindexing the same corner before it can leave it. Vertices where more than \(n\) constraints meet (easy to create by dragging edges) produce exactly this.</p>
 
         <h2 id="dual">Dual simplex mode</h2>
-        <p>Every LP has a <em>dual</em>: for <span class="mono">max <var>c</var>ᵀ<var>x</var> s.t. <var>A</var><var>x</var> ≤ <var>b</var></span>, the dual is <span class="mono">min <var>b</var>ᵀ<var>y</var> s.t. <var>A</var>ᵀ<var>y</var> = <var>c</var>, <var>y</var> ≥ 0</span> — one dual variable per constraint, and equal optimal values (strong duality). With <em>Dual simplex mode</em> checked, lpviz runs the same two-phase primal algorithm on the dual problem, then maps every dual basis back into your picture: the basic dual variables select which constraints are tight, and the displayed point is the intersection of those constraint lines (complementary slackness in action).</p>
+        <p>Every LP has a <em>dual</em>: for \(\max\, c^\top x \text{ s.t. } Ax \le b\), the dual is \(\min\, b^\top y \text{ s.t. } A^\top y = c,\ y \ge 0\) — one dual variable per constraint, and equal optimal values (strong duality). With <em>Dual simplex mode</em> checked, lpviz runs the same two-phase primal algorithm on the dual problem, then maps every dual basis back into your picture: the basic dual variables select which constraints are tight, and the displayed point is the intersection of those constraint lines (complementary slackness in action).</p>
         <figure>
           <svg viewBox="0 0 350 240" width="350" height="240" role="img" aria-labelledby="dual-fig">
             <title id="dual-fig">A polygon with the primal simplex path walking its vertices, and a dual simplex path of open circles sliding in along the extension of one constraint line from far outside the region, reaching the same optimal vertex last.</title>
@@ -80,7 +80,7 @@
     2     8.00    -4.00    4.4e+1  10001…</code></pre>
         <ul>
           <li><strong>x, y</strong> (and <strong>z</strong> in 3-variable mode): the current vertex.</li>
-          <li><strong>Obj</strong>: the objective value <var>c</var>ᵀ<var>x</var> — non-decreasing across Phase 2 rows.</li>
+          <li><strong>Obj</strong>: the objective value \(c^\top x\) — non-decreasing across Phase 2 rows.</li>
           <li><strong>basis</strong>: the 0/1 membership of every standard-form variable in the current basis. Hover any row to highlight its vertex on the canvas.</li>
         </ul>
 

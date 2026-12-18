@@ -22,6 +22,7 @@
   "devDependencies": {
     "@types/bun": "^1.3.14",
     "@types/three": "^0.181.0",
+    "katex": "^0.19.1",
     "oxlint": "^1.87.0",
     "oxlint-tsgolint": "^7.0.2003",
     "prettier": "^3.6.2",

@@ -5,6 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { hasMath, KATEX_CSS_PATH, renderMath } from "./math";
 import { DOCS_PAGES, type DocsPage } from "./pages";
 
 const ORIGIN = "https://lpviz.net";
@@ -83,7 +84,8 @@ function pager(page: DocsPage): string {
 }
 
 export function renderDocsPage(page: DocsPage): string {
-  const body = readFileSync(join(import.meta.dirname, `${page.slug}.html`), "utf8");
+  const source = readFileSync(join(import.meta.dirname, `${page.slug}.html`), "utf8");
+  const body = renderMath(source);
   const nav = DOCS_PAGES.map((p) => `        <a href="${pagePath(p)}"${p === page ? ' class="is-active" aria-current="page"' : ""}>${text(p.nav)}</a>`);
   return `<!doctype html>
 <html lang="en">
@@ -97,7 +99,7 @@ export function renderDocsPage(page: DocsPage): string {
     />
     <link rel="canonical" href="${pageUrl(page)}" />
     <link rel="stylesheet" href="/docs/docs.css" />
-    <meta property="og:type" content="${page === overview ? "website" : "article"}" />
+${hasMath(source) ? `    <link rel="stylesheet" href="${KATEX_CSS_PATH}" />\n` : ""}    <meta property="og:type" content="${page === overview ? "website" : "article"}" />
     <meta property="og:site_name" content="lpviz" />
     <meta property="og:title" content="${text(page.og.title)}" />
     <meta property="og:description" content="${text(page.og.description)}" />
